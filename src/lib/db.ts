@@ -11,12 +11,12 @@ import { demoSeed } from "./seed";
  * .data/ so the whole app can be tried locally with no setup.
  */
 
-export type Table = "events" | "criteria" | "judges" | "teams" | "scores" | "submissions" | "stage_state";
+export type Table = "members" | "events" | "criteria" | "judges" | "teams" | "scores" | "submissions" | "stage_state";
 type Row = Record<string, unknown>;
 type Match = Record<string, unknown>;
 
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
 export const usingSupabase = Boolean(url && serviceKey);
 
 let sb: SupabaseClient | null = null;
@@ -39,6 +39,7 @@ async function mem(): Promise<Mem> {
     g.__contestMem = demoSeed() as Mem;
     await persist();
   }
+  g.__contestMem!.members ??= [];
   return g.__contestMem!;
 }
 async function persist() {
@@ -65,7 +66,7 @@ export async function one<T>(table: Table, match: Match): Promise<T | null> {
 
 export async function insert<T>(table: Table, row: Row): Promise<T> {
   const full = { id: randomUUID(), ...row };
-  if (table === "scores" || table === "submissions") delete (full as Row).id;
+  if (table === "scores" || table === "submissions" || table === "members") delete (full as Row).id;
   if (usingSupabase) {
     const { data, error } = await client().from(table).insert(full).select().single();
     if (error) throw new Error(error.message);

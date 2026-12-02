@@ -1,12 +1,26 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Gavel, Trophy, UsersRound } from "lucide-react";
-import { fmtThaiDate, readJson, useLive } from "@/lib/client";
+import { CalendarDays, Gavel, Settings, Trophy, UsersRound } from "lucide-react";
+import { fmtThaiDate, lineFetch, readJson, useLive } from "@/lib/client";
 import type { PublicData } from "@/lib/public-types";
-import { Loading, Title } from "@/components/ui";
+import { Loading, Photo, Title } from "@/components/ui";
+
+interface MeLite {
+  user: { name: string; picture?: string };
+  roles: { admin: boolean; judge: boolean };
+  team: { name: string } | null;
+}
 
 export default function Home() {
   const { data } = useLive(async () => readJson<PublicData>(await fetch("/api/public", { cache: "no-store" })), 15000);
+  const [me, setMe] = useState<MeLite | null>(null);
+  useEffect(() => {
+    lineFetch("/api/me")
+      .then((r) => readJson<MeLite>(r))
+      .then(setMe)
+      .catch(() => {});
+  }, []);
   if (!data) return <Loading />;
   const { event, criteria, lineup } = data;
   const total = criteria.reduce((a, c) => a + c.max_score, 0);
@@ -40,21 +54,44 @@ export default function Home() {
         )}
       </dl>
 
-      <nav className="mt-8 grid gap-3">
-        <Link
-          href="/register"
-          className="flex h-14 items-center justify-center rounded-2xl bg-rose text-lg font-semibold text-night shadow-[0_8px_28px_-10px_rgb(255_92_138/0.9)] transition active:scale-[0.98]"
-        >
-          {event.registration_open ? "สมัครเข้าประกวด / ดูทีมของฉัน" : "ดูทีมของฉัน"}
-        </Link>
-        <div className="grid grid-cols-2 gap-3">
-          <Link href="/board" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-night-3 font-semibold transition hover:bg-line">
-            <Trophy className="size-4 text-amber" /> อันดับคะแนน
-          </Link>
-          <Link href="/judge" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-night-3 font-semibold transition hover:bg-line">
-            <Gavel className="size-4 text-sky" /> สำหรับกรรมการ
-          </Link>
+      {me && (
+        <div className="mt-7 flex items-center gap-3">
+          <Photo src={me.user.picture} name={me.user.name} size={40} className="rounded-full" />
+          <p className="min-w-0 text-[15px]">
+            สวัสดี <b className="font-semibold">{me.user.name}</b>
+            <span className="block text-[13px] text-dim">
+              {[me.roles.admin && "แอดมิน", me.roles.judge && "กรรมการ", me.team && `ทีม ${me.team.name}`].filter(Boolean).join(" · ") || "ผู้ชม"}
+            </span>
+          </p>
         </div>
+      )}
+
+      <nav className="mt-6 grid gap-3">
+        {(me?.roles.judge || me?.roles.admin) && (
+          <div className="grid grid-cols-2 gap-3">
+            {me.roles.judge && (
+              <Link href="/judge" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-amber text-lg font-semibold text-night transition active:scale-[0.98]">
+                <Gavel className="size-5" /> ให้คะแนน
+              </Link>
+            )}
+            {me.roles.admin && (
+              <Link href="/admin" className={`flex h-14 items-center justify-center gap-2 rounded-2xl bg-sky text-lg font-semibold text-night transition active:scale-[0.98] ${me.roles.judge ? "" : "col-span-2"}`}>
+                <Settings className="size-5" /> หลังบ้าน
+              </Link>
+            )}
+          </div>
+        )}
+        {(event.registration_open || me?.team) && (
+          <Link
+            href="/register"
+            className="flex h-14 items-center justify-center rounded-2xl bg-rose text-lg font-semibold text-night shadow-[0_8px_28px_-10px_rgb(255_92_138/0.9)] transition active:scale-[0.98]"
+          >
+            {me?.team ? "ทีมของฉัน" : "สมัครเข้าประกวด"}
+          </Link>
+        )}
+        <Link href="/board" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-night-3 font-semibold transition hover:bg-line">
+          <Trophy className="size-4 text-amber" /> อันดับคะแนน
+        </Link>
       </nav>
 
       {event.prizes && (

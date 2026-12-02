@@ -5,6 +5,16 @@
 
 create extension if not exists pgcrypto;
 
+create table if not exists members (
+  line_user_id text primary key,
+  name text not null default '',
+  picture text,
+  role text not null default 'user' check (role in ('user','admin')),
+  created_at timestamptz not null default now(),
+  last_seen timestamptz not null default now()
+);
+alter table members enable row level security;
+
 create table if not exists events (
   id int primary key default 1 check (id = 1),
   name text not null default 'ชิงช้าสวรรค์คอนเทสต์',

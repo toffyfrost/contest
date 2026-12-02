@@ -28,6 +28,7 @@ const code = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 export function demoSeed(withDemo = true) {
   const now = new Date().toISOString();
   return {
+    members: [],
     events: [
       {
         id: 1,

@@ -60,7 +60,7 @@ let sb: SupabaseClient | null | undefined;
 function browserSupabase() {
   if (sb !== undefined) return sb;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   sb = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
   return sb;
 }

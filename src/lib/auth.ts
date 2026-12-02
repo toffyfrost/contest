@@ -1,10 +1,18 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
+import type { Member } from "./types";
 
 const isProd = process.env.NODE_ENV === "production" && !process.env.DEV_MOCK_LINE;
 // In production, refuse to work with default secrets.
-const SECRET = process.env.APP_SECRET || (isProd ? "" : "dev-secret-change-me");
+// APP_SECRET is optional: falls back to a key derived from the server-only Supabase service key.
+const SECRET =
+  process.env.APP_SECRET ||
+  ((process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY)
+    ? createHmac("sha256", (process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY)!).update("contest-admin-cookie").digest("hex")
+    : isProd
+      ? ""
+      : "dev-secret-change-me");
 const ADMIN_COOKIE = "contest_admin";
 
 function sign(v: string) {
@@ -40,6 +48,25 @@ export async function isAdmin() {
   const [exp, sig] = raw.split(".");
   if (!SECRET || !exp || !sig || sign(exp) !== sig) return false;
   return Number(exp) > Date.now();
+}
+
+/** Records/refreshes the LINE user as a member and returns their role. */
+export async function touchMember(user: LineUser): Promise<Member> {
+  const { one, insert, update } = await import("./db");
+  const now = new Date().toISOString();
+  const existing = await one<Member>("members", { line_user_id: user.userId });
+  if (existing) {
+    await update("members", { line_user_id: user.userId }, { name: user.name || existing.name, picture: user.picture ?? existing.picture, last_seen: now });
+    return { ...existing, name: user.name || existing.name };
+  }
+  return insert<Member>("members", {
+    line_user_id: user.userId,
+    name: user.name,
+    picture: user.picture ?? null,
+    role: "user",
+    created_at: now,
+    last_seen: now,
+  });
 }
 
 export interface LineUser {

@@ -2,13 +2,14 @@ import { randomUUID } from "crypto";
 import { isAdmin } from "@/lib/auth";
 import { insert, pulse, remove, select, update, upsert, usingSupabase } from "@/lib/db";
 import { board, byOrder, fail, getCriteria, getEvent, getJudges, getStage, json } from "@/lib/contest";
-import type { Criterion, EventInfo, Judge, Submission, Team } from "@/lib/types";
+import type { Criterion, EventInfo, Judge, Member, Submission, Team } from "@/lib/types";
 
 const code = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
 export async function GET() {
   if (!(await isAdmin())) return fail("unauthorized", 401);
-  const [event, criteria, judges, teams, stage, b, subs] = await Promise.all([
+  const [members, event, criteria, judges, teams, stage, b, subs] = await Promise.all([
+    select<Member>("members"),
     getEvent(),
     getCriteria(),
     getJudges(),
@@ -17,7 +18,7 @@ export async function GET() {
     board(),
     select<Submission>("submissions"),
   ]);
-  return json({ event, criteria, judges, teams: teams.sort(byOrder), stage, rows: b.rows, submissions: subs, usingSupabase });
+  return json({ event, criteria, judges, teams: teams.sort(byOrder), stage, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
 }
 
 const EVENT_FIELDS: (keyof EventInfo)[] = [
@@ -84,6 +85,22 @@ export async function POST(req: Request) {
       await remove("scores", { judge_id: id });
       await remove("submissions", { judge_id: id });
       await remove("judges", { id });
+      break;
+    }
+    case "setRole": {
+      const uid = body.lineUserId as string;
+      const role = body.role as string;
+      if (!(await select<Member>("members", { line_user_id: uid })).length) return fail("ไม่พบสมาชิก");
+      // role: user | admin | judge:<seatId>
+      if (role === "user" || role === "admin") {
+        await update("members", { line_user_id: uid }, { role });
+        await update("judges", { line_user_id: uid }, { line_user_id: null, line_name: null });
+      } else if (role.startsWith("judge:")) {
+        const seatId = role.slice(6);
+        const m = (await select<Member>("members", { line_user_id: uid }))[0];
+        await update("judges", { line_user_id: uid }, { line_user_id: null, line_name: null });
+        await update("judges", { id: seatId }, { line_user_id: uid, line_name: m.name });
+      } else return fail("สิทธิ์ไม่ถูกต้อง");
       break;
     }
     case "unbindJudge": {

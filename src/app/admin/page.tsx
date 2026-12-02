@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
-import { postJson, readJson, useLive } from "@/lib/client";
-import type { Criterion, EventInfo, Judge, RankRow, StageState, Submission, Team } from "@/lib/types";
+import { lineFetch, postJson, readJson, useLive } from "@/lib/client";
+import type { Criterion, EventInfo, Judge, Member, RankRow, StageState, Submission, Team } from "@/lib/types";
 import { Button, Field, Input, Loading, Notice, Offline, Title, cx } from "@/components/ui";
 import { StageTab } from "./stage-tab";
 import { TeamsTab } from "./teams-tab";
 import { JudgesTab } from "./judges-tab";
+import { MembersTab } from "./members-tab";
 import { CriteriaTab } from "./criteria-tab";
 import { EventTab } from "./event-tab";
 
@@ -19,13 +20,17 @@ export interface AdminData {
   rows: RankRow[];
   submissions: Submission[];
   usingSupabase: boolean;
+  members: Member[];
 }
+
+let triedLine = false;
 
 export type Act = (body: Record<string, unknown>) => Promise<boolean>;
 
 const TABS = [
   ["stage", "ควบคุมเวที"],
   ["teams", "ทีม"],
+  ["members", "สมาชิก/สิทธิ์"],
   ["judges", "กรรมการ"],
   ["criteria", "เกณฑ์คะแนน"],
   ["event", "ตั้งค่างาน"],
@@ -36,7 +41,13 @@ export default function AdminPage() {
   const [tab, setTab] = useState<TabId>("stage");
   const [toast, setToast] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const { data, error, online, refresh, setData } = useLive<AdminData | "login">(async () => {
-    const res = await fetch("/api/admin", { cache: "no-store" });
+    let res = await fetch("/api/admin", { cache: "no-store" });
+    if (res.status === 401 && !triedLine) {
+      // signed in to LINE as an admin member? exchange that for an admin session
+      triedLine = true;
+      const ok = await lineFetch("/api/admin/line", { method: "POST" }).then((r) => r.ok).catch(() => false);
+      if (ok) res = await fetch("/api/admin", { cache: "no-store" });
+    }
     if (res.status === 401) return "login";
     return readJson<AdminData>(res);
   }, 4000);
@@ -115,6 +126,7 @@ export default function AdminPage() {
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-6">
         {tab === "stage" && <StageTab d={data} act={act} />}
         {tab === "teams" && <TeamsTab d={data} act={act} />}
+        {tab === "members" && <MembersTab d={data} act={act} />}
         {tab === "judges" && <JudgesTab d={data} act={act} flash={flash} />}
         {tab === "criteria" && <CriteriaTab d={data} act={act} flash={flash} />}
         {tab === "event" && <EventTab d={data} act={act} flash={flash} />}
@@ -144,7 +156,8 @@ function Login({ onDone }: { onDone: () => void }) {
           setBusy(true);
           setErr(null);
           try {
-            await postJson("/api/admin/login", { password: pw });
+            // via LINE when available, so this LINE account becomes an admin member
+            await postJson("/api/admin/login", { password: pw }, Boolean(process.env.NEXT_PUBLIC_LIFF_ID));
             onDone();
           } catch (x) {
             setErr((x as Error).message);

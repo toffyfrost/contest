@@ -72,6 +72,18 @@ export interface Submission {
   submitted_at: string;
 }
 
+export type Role = "user" | "admin";
+
+/** Everyone who has opened the app through LINE. Judges are linked via judges.line_user_id. */
+export interface Member {
+  line_user_id: string;
+  name: string;
+  picture: string | null;
+  role: Role;
+  created_at: string;
+  last_seen: string;
+}
+
 export interface StageState {
   id: number;
   current_team_id: string | null;

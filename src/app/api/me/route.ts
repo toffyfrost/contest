@@ -1,4 +1,4 @@
-import { lineUser } from "@/lib/auth";
+import { lineUser, touchMember } from "@/lib/auth";
 import { insert, one, pulse, select, update, upsert } from "@/lib/db";
 import { fail, getCriteria, getEvent, getStage, json, publicJudge, publicTeam } from "@/lib/contest";
 import type { Judge, Score, Submission, Team } from "@/lib/types";
@@ -8,7 +8,8 @@ export async function GET(req: Request) {
   const user = await lineUser(req);
   if (!user) return fail("กรุณาเข้าสู่ระบบผ่าน LINE", 401);
 
-  const [event, criteria, stage, team, judge] = await Promise.all([
+  const [member, event, criteria, stage, team, judge] = await Promise.all([
+    touchMember(user),
     getEvent(),
     getCriteria(),
     getStage(),
@@ -34,7 +35,8 @@ export async function GET(req: Request) {
     };
   }
 
-  return json({ user, event: publicEvent, criteria, stage, team, judging });
+  const roles = { admin: member.role === "admin", judge: Boolean(judge) };
+  return json({ user, roles, event: publicEvent, criteria, stage, team, judging });
 }
 
 export async function POST(req: Request) {
