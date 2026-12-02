@@ -93,8 +93,22 @@ export function EventTab({ d, act, flash }: { d: AdminData; act: Act; flash: (s:
       <section className="space-y-3 rounded-2xl p-4 ring-1 ring-ember/50">
         <h2 className="font-display text-xl text-ember">โซนอันตราย</h2>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" tone="danger" onClick={() => confirm("ลบคะแนนทั้งหมดของทุกทีม? ใช้ก่อนเริ่มงานจริงหลังซ้อม ย้อนกลับไม่ได้") && act({ action: "clearScores" })}>
+          <Button size="sm" tone="danger" onClick={() => confirm("ลบคะแนนทั้งหมดของทุกทีม? ใช้ก่อนเริ่มงานจริงหลังซ้อม ย้อนกลับไม่ได้") && act({ action: "clearScores" }).then((ok) => ok && flash("ล้างคะแนนแล้ว"))}>
             ล้างคะแนนทั้งหมด
+          </Button>
+          <Button size="sm" tone="danger" onClick={() => confirm("รีเซ็ตกิจกรรม?\n• ลบคะแนนและสถานะการแสดงทั้งหมด\n• ซ่อนอันดับจากผู้ชม\n• ข้อมูลทีม ลำดับการแสดง กรรมการ และการตั้งค่า ไม่หาย") && act({ action: "resetEvent" }).then((ok) => ok && flash("รีเซ็ตกิจกรรมแล้ว ข้อมูลทีมยังอยู่"))}>
+            รีเซ็ตกิจกรรม (ข้อมูลทีมไม่หาย)
+          </Button>
+          <Button
+            size="sm"
+            tone="danger"
+            onClick={() => {
+              const typed = prompt("ล้างข้อมูลทั้งหมด: ลบทีมที่สมัคร คะแนน และสถานะการแสดงทั้งหมด ย้อนกลับไม่ได้\n(ไม่ลบ: การตั้งค่างาน เกณฑ์คะแนน ที่นั่งกรรมการ สมาชิกและสิทธิ์)\n\nพิมพ์คำว่า ล้างข้อมูล เพื่อยืนยัน");
+              if (typed === null) return;
+              act({ action: "wipeAll", confirm: typed.trim() }).then((ok) => ok && flash("ล้างข้อมูลทั้งหมดแล้ว"));
+            }}
+          >
+            ล้างข้อมูล (หายทั้งหมด)
           </Button>
           <Button size="sm" tone="danger" onClick={() => confirm("สร้างลิงก์พิธีกรใหม่? ลิงก์เดิมจะใช้ไม่ได้") && act({ action: "regenMcKey" })}>
             เปลี่ยนลิงก์พิธีกร

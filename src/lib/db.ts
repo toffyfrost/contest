@@ -91,10 +91,18 @@ export async function update(table: Table, match: Match, patch: Row) {
   await persist();
 }
 
+const KEY: Record<Table, string> = {
+  members: "line_user_id", events: "id", criteria: "id", judges: "id", teams: "id",
+  scores: "team_id", submissions: "team_id", stage_state: "id",
+};
+
 export async function remove(table: Table, match: Match) {
   if (usingSupabase) {
     let q = client().from(table).delete();
-    for (const [k, v] of Object.entries(match)) q = q.eq(k, v as string);
+    const entries = Object.entries(match);
+    // Supabase refuses a DELETE with no filter: "delete everything" needs an always-true one.
+    if (!entries.length) q = q.not(KEY[table], "is", null);
+    for (const [k, v] of entries) q = q.eq(k, v as string);
     const { error } = await q;
     if (error) throw new Error(error.message);
     return;

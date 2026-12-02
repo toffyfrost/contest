@@ -168,6 +168,24 @@ export async function POST(req: Request) {
       }
       break;
     }
+    case "resetEvent": {
+      // New round: scores, submissions and the stage go back to zero. Teams, order, judges and settings stay.
+      await update("stage_state", { id: 1 }, { phase: "idle", current_team_id: null, started_at: null });
+      await remove("scores", {});
+      await remove("submissions", {});
+      await update("events", { id: 1 }, { show_board: false });
+      break;
+    }
+    case "wipeAll": {
+      // Everything entered by people is deleted: teams, scores, submissions. Settings, criteria, judge seats and members stay.
+      if (body.confirm !== "ล้างข้อมูล") return fail("พิมพ์คำยืนยันไม่ถูกต้อง");
+      await update("stage_state", { id: 1 }, { phase: "idle", current_team_id: null, started_at: null });
+      await remove("scores", {});
+      await remove("submissions", {});
+      await remove("teams", {});
+      await update("events", { id: 1 }, { show_board: false });
+      break;
+    }
     case "unlockJudge": {
       // let one judge edit a submitted score sheet again
       await remove("submissions", { team_id: id, judge_id: body.judgeId as string });
