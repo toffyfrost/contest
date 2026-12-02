@@ -2,7 +2,9 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
 
-const SECRET = process.env.APP_SECRET || "dev-secret-change-me";
+const isProd = process.env.NODE_ENV === "production" && !process.env.DEV_MOCK_LINE;
+// In production, refuse to work with default secrets.
+const SECRET = process.env.APP_SECRET || (isProd ? "" : "dev-secret-change-me");
 const ADMIN_COOKIE = "contest_admin";
 
 function sign(v: string) {
@@ -10,7 +12,8 @@ function sign(v: string) {
 }
 
 export function checkAdminPassword(pw: string) {
-  const expected = process.env.ADMIN_PASSWORD || "admin";
+  const expected = process.env.ADMIN_PASSWORD || (isProd ? "" : "admin");
+  if (!expected || !SECRET) return false;
   const a = Buffer.from(pw);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -35,7 +38,7 @@ export async function isAdmin() {
   const raw = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!raw) return false;
   const [exp, sig] = raw.split(".");
-  if (!exp || !sig || sign(exp) !== sig) return false;
+  if (!SECRET || !exp || !sig || sign(exp) !== sig) return false;
   return Number(exp) > Date.now();
 }
 
