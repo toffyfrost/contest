@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+/* Night temple-fair: indigo night ground, fair-bulb colours that do jobs.
+   amber = live / on stage · rose = primary action · mint = done / submitted
+   sky = info · ember = error */
+@theme {
+  --color-night: #100d26;
+  --color-night-2: #19153a;
+  --color-night-3: #241e52;
+  --color-line: #3a3270;
+  --color-cream: #f7f0e0;
+  --color-haze: #b8b0d9;
+  --color-dim: #8a82b3;
+  --color-amber: #ffc547;
+  --color-rose: #ff5c8a;
+  --color-mint: #52e0a8;
+  --color-sky: #6bc6ff;
+  --color-ember: #ff6a55;
+
+  --font-sans: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chonburi), var(--font-anuphan), serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background: var(--color-night);
+  color: var(--color-cream);
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 60% at 50% -10%, #2a2163 0%, transparent 60%),
+    var(--color-night);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: var(--color-amber);
+  color: var(--color-night);
+}
+
+* {
+  scrollbar-color: var(--color-line) transparent;
+  scrollbar-width: thin;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--color-amber);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the one ornament: a string of fair bulbs */
+.bulb-string {
+  height: 10px;
+  background-image: radial-gradient(circle at 5px 5px, var(--c1) 3px, transparent 3.5px),
+    radial-gradient(circle at 5px 5px, var(--c2) 3px, transparent 3.5px),
+    radial-gradient(circle at 5px 5px, var(--c3) 3px, transparent 3.5px);
+  background-size: 54px 10px;
+  background-position: 0 0, 18px 0, 36px 0;
+  background-repeat: repeat-x;
+  --c1: var(--color-amber);
+  --c2: var(--color-rose);
+  --c3: var(--color-mint);
+  filter: drop-shadow(0 0 4px rgb(255 197 71 / 0.45));
+}
+
+/* score slider: amber fill up to the value */
+.score-range {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.score-range::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-amber) var(--pct), var(--color-night-3) var(--pct));
+}
+.score-range::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-amber) var(--pct), var(--color-night-3) var(--pct));
+}
+.score-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: var(--color-cream);
+  box-shadow: 0 0 0 4px var(--color-night-2), 0 2px 10px rgb(0 0 0 / 0.5);
+}
+.score-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-cream);
+  box-shadow: 0 0 0 4px var(--color-night-2), 0 2px 10px rgb(0 0 0 / 0.5);
+}
+.score-range:disabled { cursor: not-allowed; opacity: 0.5; }
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.bulb-string { animation: flicker 4.5s infinite steps(1); }
+
+@keyframes glow-hold {
+  0% { box-shadow: 0 0 0 1px var(--color-amber), 0 6px 28px -6px rgb(255 197 71 / 0.6); }
+  100% { box-shadow: 0 0 0 1px transparent, 0 0 0 0 transparent; }
+}
+.row-changed { animation: glow-hold 5s var(--ease-out-expo) forwards; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.5s var(--ease-out-expo) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
