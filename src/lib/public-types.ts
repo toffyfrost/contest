@@ -12,7 +12,7 @@ export interface PublicJudge {
 export interface PublicData {
   event: Omit<EventInfo, "mc_key">;
   stage: StageState;
-  lineup: PublicTeam[];
+  lineup: (PublicTeam & { members?: string })[];
   judges: PublicJudge[];
   criteria: Criterion[];
   mc: boolean;

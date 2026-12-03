@@ -16,7 +16,8 @@ export async function GET(req: Request) {
   const base = {
     event: publicEvent,
     stage,
-    lineup: lineup.map(publicTeam),
+    // the MC (holder of the key) also gets the member list so the next act can be introduced before it starts
+    lineup: lineup.map((t) => (mc ? { ...publicTeam(t), members: t.members } : publicTeam(t))),
     judges: judges.map(publicJudge),
     criteria,
     mc,

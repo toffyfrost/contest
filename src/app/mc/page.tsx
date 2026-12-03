@@ -16,6 +16,62 @@ export default function McPage() {
   );
 }
 
+type LineupTeam = PublicData["lineup"][number];
+
+/**
+ * The next act in full, readable while the current act is still on stage (or before the first one starts),
+ * so the MC never has to read the introduction out of the performance time.
+ */
+function NextBriefing({ team, minutes }: { team: LineupTeam; minutes: [number, number] }) {
+  const members = (team.members ?? "").split(/\n|,/).map((m) => m.trim()).filter(Boolean);
+  const empty = !team.act_desc && !team.bio && members.length === 0;
+  return (
+    <article className="rounded-3xl bg-night-2 p-5 ring-2 ring-rose/60" aria-label="ข้อมูลทีมถัดไปสำหรับพิธีกร">
+      <div className="flex items-center justify-between gap-3">
+        <span className="rounded-full bg-rose px-3 py-1 text-[13px] font-bold text-night">ทีมถัดไป · ลำดับที่ {team.perform_order}</span>
+        <span className="text-sm text-haze">อ่านเตรียมไว้ก่อนกดเริ่ม</span>
+      </div>
+      <div className="mt-4 flex gap-4">
+        <Photo src={team.photo_url} name={team.name} size={96} />
+        <div className="min-w-0">
+          <h2 className="font-display text-3xl leading-tight text-cream [text-wrap:balance]">{team.name}</h2>
+          <p className="mt-1 text-lg text-amber">{team.act_title}</p>
+          <p className="mt-1 text-[15px] text-haze tabular">
+            {[team.department, `${team.member_count} คน`, `แสดง ${minutes[0]}–${minutes[1]} นาที`].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 space-y-4 text-[18px] leading-relaxed">
+        {team.act_desc && (
+          <section>
+            <h3 className="text-sm font-semibold text-rose">เกี่ยวกับการแสดง</h3>
+            <p className="mt-1 whitespace-pre-line text-cream">{team.act_desc}</p>
+          </section>
+        )}
+        {team.bio && (
+          <section>
+            <h3 className="text-sm font-semibold text-rose">แนะนำทีม</h3>
+            <p className="mt-1 whitespace-pre-line text-cream">{team.bio}</p>
+          </section>
+        )}
+        {members.length > 0 && (
+          <section>
+            <h3 className="text-sm font-semibold text-rose">สมาชิก</h3>
+            <ul className="mt-1.5 flex flex-wrap gap-2">
+              {members.map((m, i) => (
+                <li key={i} className="rounded-full bg-night-3 px-3 py-1 text-[16px]">
+                  {m}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {empty && <p className="text-[16px] text-dim">ทีมนี้ยังไม่ได้กรอกรายละเอียดการแสดง ขอข้อมูลจากหัวหน้าทีมก่อนขึ้นเวที</p>}
+      </div>
+    </article>
+  );
+}
+
 function Mc() {
   const k = useSearchParams().get("k") ?? "";
   const { data, error, online } = useLive(
@@ -62,16 +118,7 @@ function Mc() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="space-y-4">
           <OnStage team={live} stage={stage} judges={judges} lit={derived.lit} minutes={[event.act_minutes_min, event.act_minutes_max]} />
-          {next && (
-            <div className="flex items-center gap-3 rounded-2xl bg-night-2 p-4 ring-1 ring-rose/50">
-              <Photo src={next.photo_url} name={next.name} size={48} />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-rose">ทีมถัดไป · ลำดับที่ {next.perform_order}</p>
-                <p className="truncate font-semibold">{next.name}</p>
-                <p className="truncate text-sm text-haze">{next.act_title}</p>
-              </div>
-            </div>
-          )}
+          {next && <NextBriefing team={next} minutes={[event.act_minutes_min, event.act_minutes_max]} />}
           <div className="hidden justify-center lg:flex">
             <FerrisWheel seats={seatsFor(lineup, stage, derived.done)} size={340} />
           </div>
