@@ -3,6 +3,7 @@ import { performanceDisplay } from "@/lib/performance-display";
 import { LineLoginNotice } from "@/components/line-login-notice";
 import { useLanguage } from "@/lib/language";
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Lock, Minus, Plus } from "lucide-react";
 import { lineFetch, postJson, readJson, useLive } from "@/lib/client";
@@ -45,6 +46,11 @@ function Judge() {
   return (
     <>
       <Offline online={online} />
+      <div className="mx-auto flex max-w-xl justify-end px-5">
+        <Link href="/judge/costume" className="inline-flex min-h-11 items-center text-sm font-semibold text-haze hover:text-cream">
+          {t("ตัดสินขวัญใจงานวัด", "Fair Favorite judging", "ပွဲတော်အကြိုက်ဆုံး အကဲဖြတ်ခြင်း")}
+        </Link>
+      </div>
       <Sheet key={JSON.stringify([data.judging.judge.id, data.stage.current_team_id, data.stage.started_at, data.judging.submitted])} me={data} judging={data.judging} refresh={refresh} />
     </>
   );

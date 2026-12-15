@@ -1,0 +1,114 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { LineLoginNotice } from "@/components/line-login-notice";
+import { Button, Field, Input, Loading, Notice, Offline, Photo, Title } from "@/components/ui";
+import { LineLoginRequired, lineFetch, postJson, readJson, useLive } from "@/lib/client";
+import { useLanguage } from "@/lib/language";
+
+interface SheetData {
+  phase: string;
+  contestants: { id: string; bib: number; real_name: string; nickname: string; department: string; photo_url: string | null }[];
+  criteria: { id: string; name: string; description?: string; max_score: number }[];
+  sheet: { contestant_id: string; criterion_id: string; value: number }[];
+  submitted: boolean;
+}
+
+const endpoint = "/api/costume/judge";
+
+export default function CostumeJudge() {
+  const { t } = useLanguage();
+  const { data, error, online, loginRequired, refresh } = useLive(
+    async () => readJson<SheetData>(await lineFetch(endpoint)),
+  );
+  if (loginRequired) return <LineLoginNotice />;
+  return <main className="mx-auto max-w-2xl space-y-5 px-5 pb-12">
+    <Link className="inline-flex min-h-11 items-center text-haze" href="/judge">
+      {t("กลับหน้ากรรมการ", "Back to judging", "အကဲဖြတ်စာမျက်နှာသို့")}
+    </Link>
+    <Title>{t("ตัดสินขวัญใจงานวัด", "Fair Favorite judging", "ပွဲတော်အကြိုက်ဆုံး အကဲဖြတ်ခြင်း")}</Title>
+    <Offline online={online} />
+    {error ? <Notice tone="error">{error}</Notice> : data ? <ScoreSheet data={data} refresh={refresh} /> : <Loading />}
+  </main>;
+}
+
+function ScoreSheet({ data, refresh }: { data: SheetData; refresh: () => Promise<void> }) {
+  const { t } = useLanguage();
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [login, setLogin] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const stored = Object.fromEntries(data.sheet.map(({contestant_id, criterion_id, value}) => [
+    contestant_id + "/" + criterion_id, String(value),
+  ]));
+  const values = { ...stored, ...draft };
+  const complete = (person: SheetData["contestants"][number]) => data.criteria.length > 0 &&
+    data.criteria.every(criterion => {
+      const raw = values[person.id + "/" + criterion.id];
+      return raw !== undefined && raw.trim() !== "" && Number.isInteger(Number(raw)) &&
+        Number(raw) >= 0 && Number(raw) <= criterion.max_score;
+    });
+  const completedCount = data.contestants.filter(complete).length;
+  const ready = data.contestants.length > 0 && completedCount === data.contestants.length;
+  const locked = data.submitted || sent || data.phase !== "final";
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ready || busy || locked) return;
+    if (!window.confirm(t("ยืนยันส่งคะแนนรอบตัดสิน?", "Submit your final scores?", "နောက်ဆုံးအမှတ်များ ပေးပို့မည်လား။"))) return;
+    setBusy(true);
+    setError("");
+    try {
+      await postJson(endpoint, { submit: true, values: Object.fromEntries(data.contestants.map(person => [
+        person.id, Object.fromEntries(data.criteria.map(criterion => [
+          criterion.id, Number(values[person.id + "/" + criterion.id]),
+        ])),
+      ])) }, true);
+      setSent(true);
+      await refresh();
+    } catch (cause) {
+      if (cause instanceof LineLoginRequired) setLogin(true);
+      else setError(cause instanceof Error ? cause.message : t("ส่งคะแนนไม่สำเร็จ", "Could not submit scores", "အမှတ်ပေးပို့၍ မရပါ။"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (login) return <LineLoginNotice />;
+  if (!data.contestants.length) return <Notice>
+    {t("รอผู้จัดเปิดรอบตัดสิน", "Waiting for the final to open", "နောက်ဆုံးအဆင့် စတင်ရန် စောင့်နေပါသည်။")}
+  </Notice>;
+
+  return <form className="space-y-5" onSubmit={submit}>
+    <p className="text-haze">{t("ให้คะแนนผู้เข้ารอบตามเกณฑ์ แล้วตรวจสอบก่อนส่ง", "Score each finalist against the criteria and review before submitting.", "ဆန်ကာတင်များကို သတ်မှတ်ချက်အလိုက် အမှတ်ပေးပြီး မပို့မီ စစ်ဆေးပါ။")}</p>
+    <p role="status" className="text-sm text-haze">
+      {t("ให้คะแนนครบ", "Completed", "အမှတ်ပေးပြီး")} {completedCount}/{data.contestants.length}
+    </p>
+    {data.contestants.map(person => <fieldset className="space-y-3 rounded-lg bg-night-2 p-4" key={person.id} disabled={locked || busy}>
+      <legend className="px-1 font-semibold">{person.bib} · {person.nickname || person.real_name}
+        {complete(person) && <span className="ml-2 text-sm font-normal text-haze">{t("ครบแล้ว", "Complete", "ပြီးပါပြီ")}</span>}
+      </legend>
+      <div className="flex items-center gap-3">
+        <Photo src={person.photo_url} name={person.real_name} size={64} />
+        <div className="min-w-0 break-words">{person.real_name}<p className="text-sm text-haze">{person.department}</p></div>
+      </div>
+      {data.criteria.map(criterion => {
+        const key = person.id + "/" + criterion.id;
+        return <Field key={key} label={criterion.name + " (0–" + criterion.max_score + ")"} hint={criterion.description}>
+          <Input type="number" inputMode="numeric" min={0} max={criterion.max_score} step={1} required
+            value={values[key] ?? ""} onChange={event => {
+              const value = event.target.value;
+              setDraft(previous => ({ ...previous, [key]: value }));
+            }} />
+        </Field>;
+      })}
+    </fieldset>)}
+    {error && <Notice tone="error">{error}</Notice>}
+    {(sent || data.submitted) ? <Notice tone="ok">{t("ส่งคะแนนแล้ว", "Scores submitted", "အမှတ်များ ပေးပို့ပြီးပါပြီ။")}</Notice> :
+      !locked && <Button type="submit" tone="primary" busy={busy} disabled={!ready} className="min-h-11 w-full">
+        {t("ส่งคะแนนรอบตัดสิน", "Submit final scores", "နောက်ဆုံးအမှတ်များ ပေးပို့ရန်")}
+      </Button>}
+  </form>;
+}

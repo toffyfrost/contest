@@ -1,5 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/language";
+import Link from "next/link";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { LineLoginRequired, restartLineLogin, lineFetch, postJson, readJson, useLive } from "@/lib/client";
@@ -87,6 +88,7 @@ export default function AdminPage() {
             <p className="text-[12px] text-dim">{tr("หลังบ้าน", "Admin panel", "စီမံရေးစာမျက်နှာ")}</p>
             <p className="truncate font-display text-lg text-amber">{content(data.event.name)}</p>
           </div>
+          <Link className="rounded-md px-3 py-2 text-sm text-amber focus-visible:outline" href="/admin/costume">{tr("ขวัญใจงานวัด", "Fair Favorite", "ပွဲတော်အချစ်တော်")}</Link>
           <Button
             size="sm"
             className="bg-transparent text-haze"

@@ -99,6 +99,9 @@ export default function Home() {
             {me?.team ? t("ทีมของฉัน", "My team", "ကျွန်ုပ်၏အဖွဲ့") : t("สมัครเข้าประกวด", "Enter the contest", "ပြိုင်ပွဲဝင်ရန်")}
           </Link>
         )}
+        <Link href="/costume" className="flex min-h-12 items-center justify-center bg-night-3 px-3 text-center font-semibold hover:bg-line">
+          {t("ขวัญใจงานวัด", "Temple Fair Favourite", "ဘုရားပွဲ အချစ်တော်")}
+        </Link>
         <Link href="/board" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-night-3 font-semibold transition hover:bg-line">
           <Trophy className="size-4 text-amber" /> {t("อันดับคะแนน", "Leaderboard", "အမှတ်အဆင့်ဇယား")}
         </Link>

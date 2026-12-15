@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Button, Loading, Notice } from "@/components/ui";
+import { postJson, readJson, useLive } from "@/lib/client";
+import { useLanguage } from "@/lib/language";
+
+interface Contestant {
+  id: string;
+  bib: number;
+  real_name: string;
+  nickname: string;
+  department: string;
+  photo_url: string;
+}
+
+interface PublicContest {
+  phase: "setup" | "voting" | "closed" | "final" | "finalized";
+  contestants: Contestant[];
+  votedFor: string | null;
+  winner?: string | null;
+}
+
+async function readContest() {
+  return readJson<PublicContest>(await fetch("/api/costume", { cache: "no-store" }));
+}
+
+export default function CostumePage() {
+  const { t } = useLanguage();
+  const { data, error, online, refresh } = useLive(readContest, 5000);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const picked = data?.contestants.find(c => c.id === selected);
+  const voted = data?.votedFor ?? accepted;
+  const canVote = data?.phase === "voting" && !voted;
+  const winner = data?.contestants.find(c => c.id === data.winner);
+  async function submit() {
+    if (!picked || busy || !canVote) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await postJson("/api/costume", { contestantId: picked.id });
+      setAccepted(picked.id);
+    } catch {
+      setFailed(true);
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-5 pb-24 pt-4">
+      <Link href="/" className="inline-flex min-h-11 items-center text-haze hover:text-cream">{t("กลับหน้าแรก", "Home", "ပင်မစာမျက်နှာ")}</Link>
+      <h1 className="mt-3 font-display text-3xl text-cream">{t("ขวัญใจงานวัด", "Temple Fair Favourite", "ဘုရားပွဲ အချစ်တော်")}</h1>
+      {!data && (error || !online
+        ? <div className="mt-5"><Notice tone="error">{t("โหลดกิจกรรมไม่สำเร็จ", "Could not load the contest.", "ပြိုင်ပွဲကို ဖွင့်၍မရပါ။")}</Notice><Button onClick={refresh}>{t("ลองอีกครั้ง", "Try again", "ထပ်ကြိုးစားပါ")}</Button></div>
+        : <Loading />)}
+      {data && <>
+        <p className="my-4 text-haze" role="status">
+          {data.phase === "setup" ? t("ยังไม่เปิดโหวต", "Voting has not opened yet.", "မဲပေးချိန် မစသေးပါ။")
+            : data.phase === "closed" ? t("ปิดโหวตแล้ว รอยืนยันผู้เข้ารอบ", "Voting is closed. Finalists will be confirmed shortly.", "မဲပေးချိန် ပိတ်ပါပြီ။ နောက်ဆုံးအဆင့် တက်ရောက်သူများကို အတည်ပြုနေပါသည်။")
+            : data.phase === "final" ? t("ปิดโหวตแล้ว กรรมการกำลังตัดสิน", "Voting is closed. Judges are scoring the finalists.", "မဲပေးချိန် ပိတ်ပါပြီ။ ဒိုင်များ အမှတ်ပေးနေပါသည်။")
+            : data.phase === "finalized" ? t("ประกาศผลแล้ว", "Results are announced.", "ရလဒ် ကြေညာပြီးပါပြီ။")
+            : voted ? t("บันทึกโหวตของคุณแล้ว", "Your vote is recorded.", "သင့်မဲကို မှတ်တမ်းတင်ပြီးပါပြီ။")
+            : t("เลือกผู้ประกวดหนึ่งคนแล้วกดยืนยัน เบราว์เซอร์นี้โหวตได้ครั้งเดียว", "Select one contestant and confirm. This browser can vote once.", "ပြိုင်ပွဲဝင်တစ်ဦးကို ရွေးပြီး အတည်ပြုပါ။ ဤဘရောက်ဇာမှ တစ်ကြိမ် မဲပေးနိုင်ပါသည်။")}
+        </p>
+        {winner && <p className="my-5 bg-night-2 p-4 font-semibold text-amber">{t("ผู้ชนะ", "Winner", "အနိုင်ရသူ")} · {winner.bib} {winner.nickname}</p>}
+        <fieldset disabled={!canVote || busy} className="grid gap-3 sm:grid-cols-2">
+          <legend className="sr-only">{t("ผู้ประกวด", "Contestants", "ပြိုင်ပွဲဝင်များ")}</legend>
+          {data.contestants.map(c => (
+            <label key={c.id} className="flex min-w-0 items-center gap-3 bg-night-2 p-3 has-[:checked]:outline has-[:checked]:outline-amber">
+              {canVote && <input type="radio" name="contestant" value={c.id} checked={selected === c.id} onChange={() => setSelected(c.id)} className="size-5 shrink-0 accent-amber" />}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.photo_url} alt="" width={80} height={96} loading="lazy" className="h-24 w-20 shrink-0 object-cover" />
+              <span className="min-w-0 break-words">
+                <span className="block text-xl font-bold text-amber">{c.bib} · {c.nickname}</span>
+                <span className="block">{c.real_name}</span>
+                <span className="text-sm text-haze">{c.department}</span>
+                {voted === c.id && <span className="block text-sm text-mint">{t("โหวตของคุณ", "Your vote", "သင့်မဲ")}</span>}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {failed && !voted && <div className="mt-4"><Notice tone="error">{t("ยืนยันโหวตไม่สำเร็จ กรุณาตรวจสถานะแล้วลองอีกครั้ง", "Could not confirm your vote. Check the status and try again.", "မဲကို အတည်ပြု၍မရပါ။ အခြေအနေစစ်ပြီး ထပ်ကြိုးစားပါ။")}</Notice></div>}
+        {canVote && <Button tone="live" disabled={!picked || !online} busy={busy} onClick={submit} className="mt-4 w-full">{t("ยืนยันโหวต", "Confirm vote", "မဲ အတည်ပြုရန်")}{picked ? " · " + picked.nickname : ""}</Button>}
+      </>}
+    </main>
+  );
+}
