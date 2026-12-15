@@ -186,6 +186,13 @@ export default function RegisterPage() {
 
           <fieldset className="min-w-0 space-y-4">
             <legend className="mb-3 font-display text-lg text-amber">{t("การแสดง", "Performance", "ဖျော်ဖြေမှု")}</legend>
+            <p className="text-sm leading-relaxed text-haze">
+              {t(
+                "ชื่อและรายละเอียดการแสดงที่เขียนเป็นภาษาพม่าจะส่งไปยัง MyMemory เพื่อแปลเป็นไทยและอังกฤษให้กรรมการและพิธีกรอ่าน กรุณาอย่าใส่ข้อมูลส่วนตัวในสองช่องนี้",
+                "Burmese performance titles and descriptions are sent to MyMemory for Thai and English translation for judges and the host. Please leave personal information out of these two fields.",
+                "မြန်မာလို ရေးထားသော ဖျော်ဖြေမှုအမည်နှင့် ဖော်ပြချက်ကို ဒိုင်များနှင့် အစီအစဉ်မှူး ဖတ်နိုင်ရန် MyMemory သို့ ပို့ပြီး ထိုင်းနှင့် အင်္ဂလိပ်ဘာသာသို့ ပြန်ဆိုပါမည်။ ဤအကွက်နှစ်ခုတွင် ကိုယ်ရေးကိုယ်တာ အချက်အလက် မထည့်ပါနှင့်။",
+              )}
+            </p>
             <Field label={t("ชื่อชุดการแสดง *", "Performance title *", "ဖျော်ဖြေမှုအမည် *")}>
               <Input value={form.act_title} onChange={(e) => set("act_title", e.target.value)} maxLength={100} required />
             </Field>

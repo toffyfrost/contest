@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { getCriteria, getEvent } from "./contest";
-import { pulse, readTranslations, writeTranslations, type TranslationRow } from "./db";
+import { pulse, readTranslations, writeTranslations } from "./db";
 import { canTranslate, translateLine } from "./free-translate";
 import { translateContent, type TranslationItem } from "./translations";
 import type { EventInfo, Criterion } from "./types";
@@ -22,7 +22,7 @@ export async function translationItems(event: EventInfo, criteria: Criterion[]):
   try {
     for (const row of await readTranslations([...items.keys()])) {
       const item = items.get(row.source_hash);
-      if (item) item[row.lang] = row.translation;
+      if (item && row.lang !== "th") item[row.lang] = row.translation;
     }
   } catch {
     console.warn("Contest translation cache unavailable");
@@ -58,7 +58,7 @@ export async function fillTranslations() {
         const translation = await translateLine(source, lang);
         return translation ? { source_hash: hash(source), lang, translation } : null;
       }));
-      const rows = results.filter((r): r is TranslationRow => r !== null);
+      const rows = results.filter(row => row !== null);
       if (rows.length) await writeTranslations(rows);
     }
     if (work.length) await pulse();

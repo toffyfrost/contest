@@ -115,6 +115,8 @@ function TeamEditor({ t, act, approvedCount, onClose }: { t: Team; act: Act; app
   const { t: tr, lang } = useLanguage();
   const [f, setF] = useState(t);
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [retryRequested, setRetryRequested] = useState(false);
   const set = <K extends keyof Team>(k: K, v: Team[K]) => setF((x) => ({ ...x, [k]: v }));
   const dirty = JSON.stringify(f) !== JSON.stringify(t);
   const save = async () => {
@@ -169,6 +171,25 @@ function TeamEditor({ t, act, approvedCount, onClose }: { t: Team; act: Act; app
       <Field label={tr("รายละเอียดการแสดง", "Performance details", "ဖျော်ဖြေမှုအသေးစိတ်")}>
         <Textarea value={f.act_desc} onChange={(e) => set("act_desc", e.target.value)} />
       </Field>
+      {/[က-အ]/.test(t.act_title + t.act_desc) && (
+        <div className="space-y-2">
+          <Button size="sm" busy={retrying} onClick={async () => {
+            setRetrying(true);
+            try {
+              setRetryRequested(await act({ action: "retryActTranslations", id: t.id }));
+            } finally {
+              setRetrying(false);
+            }
+          }}>
+            {tr("ลองแปลการแสดงอีกครั้ง", "Retry performance translation", "ဖျော်ဖြေမှုကို ထပ်မံဘာသာပြန်ရန်")}
+          </Button>
+          {retryRequested && <p role="status" className="text-sm text-haze">{tr(
+            "ส่งคำขอแปลแล้ว ระบบใช้ข้อความที่บันทึกล่าสุด",
+            "Translation requested for the saved performance text.",
+            "သိမ်းထားသော ဖျော်ဖြေမှုစာသားကို ဘာသာပြန်ရန် တောင်းဆိုပြီးပါပြီ။",
+          )}</p>}
+        </div>
+      )}
       <Field label={tr("แนะนำทีม", "Team introduction", "အသင်းမိတ်ဆက်")}>
         <Textarea value={f.bio} onChange={(e) => set("bio", e.target.value)} rows={2} />
       </Field>

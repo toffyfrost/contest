@@ -1,4 +1,5 @@
 "use client";
+import { performanceDisplay } from "@/lib/performance-display";
 import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import type { PublicTeam, StageState } from "@/lib/types";
@@ -50,7 +51,8 @@ export function OnStage({
   minutes: [number, number];
   size?: "md" | "lg";
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const performance = performanceDisplay(team, lang);
   if (!team)
     return (
       <div className="rounded-3xl bg-night-2 p-6 ring-1 ring-line">
@@ -71,11 +73,11 @@ export function OnStage({
         <div className="min-w-0">
           <p className="text-sm text-amber tabular">{t("ลำดับที่", "Act", "အလှည့်")} {team.perform_order}</p>
           <h2 className={cx("font-display leading-tight text-cream [text-wrap:balance]", size === "lg" ? "text-3xl" : "text-2xl")}>{team.name}</h2>
-          <p className="text-haze">{team.act_title}</p>
+          <p className="text-haze">{performance.title}</p>
           {team.department && <p className="text-sm text-dim">{team.department} · {team.member_count} {t("คน", "people", "ဦး")}</p>}
         </div>
       </div>
-      {team.act_desc && <p className="mt-3 text-[15px] leading-relaxed text-haze">{team.act_desc}</p>}
+      {performance.description && <p className="mt-3 text-[15px] leading-relaxed text-haze">{performance.description}</p>}
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/70 pt-4">
         <JudgeBulbs judges={judges} lit={lit} size={16} />
         <span className="text-sm text-haze tabular">

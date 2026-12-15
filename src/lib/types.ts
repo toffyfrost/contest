@@ -48,6 +48,7 @@ export interface Team {
   bio: string;
   act_title: string;
   act_desc: string;
+  act_translations?: Partial<Record<"th" | "en", { title?: string | null; description?: string | null }>>;
   member_count: number;
   members: string;
   lead_name: string;
@@ -101,7 +102,7 @@ export interface ResultAudit { step?: number; action: string; at: string; reason
 /** Public-safe team fields (no contact info). */
 export type PublicTeam = Pick<
   Team,
-  "id" | "name" | "photo_url" | "bio" | "act_title" | "act_desc" | "member_count" | "department" | "perform_order"
+  "id" | "name" | "photo_url" | "bio" | "act_title" | "act_desc" | "act_translations" | "member_count" | "department" | "perform_order"
 >;
 
 export interface RankRow {

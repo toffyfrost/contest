@@ -53,3 +53,15 @@ test("splits by UTF-8 bytes and shares one deadline", async t => {
   assert.equal(await translateLine("สวัสดี ".repeat(100), "en"), null);
   assert.equal(fetch.mock.callCount(), 3);
 });
+
+test("translates eligible Burmese performance text into Thai and English", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", url => reply(
+    url.searchParams.get("langpair") === "my|th" ? "การแสดงเต้นรำ" : "Dance performance"
+  ));
+  const title = "အကဖျော်ဖြေမှု";
+  assert.equal(await translateLine(title, "th", "my"), "การแสดงเต้นรำ");
+  assert.equal(await translateLine(title, "en", "my"), "Dance performance");
+  assert.equal(await translateLine("အကဖျော်ဖြေမှု ၀၈၁၂၃၄၅၆၇၈", "en", "my"), null);
+  assert.equal(await translateLine("အကဖျော်ဖြေမှု user@example.com", "th", "my"), null);
+  assert.equal(fetch.mock.callCount(), 2);
+});

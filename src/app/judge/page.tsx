@@ -1,4 +1,5 @@
 "use client";
+import { performanceDisplay } from "@/lib/performance-display";
 import { useLanguage } from "@/lib/language";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -106,9 +107,10 @@ function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => v
 }
 
 function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: () => Promise<void> }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const { stage, criteria } = me;
   const team = judging.current;
+  const performance = performanceDisplay(team, lang);
   const storageKey = JSON.stringify(["contest-draft", judging.judge.id, team?.id, stage.started_at]);
   const [pending, setPending] = useState(() => {
     if (judging.submitted || !team) return null;
@@ -226,13 +228,13 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
               <div className="min-w-0">
                 <p className="text-sm text-amber tabular">{t("ลำดับที่", "Act", "အလှည့်")} {team.perform_order ?? "–"}</p>
                 <h1 className="font-display text-2xl leading-tight text-cream [text-wrap:balance]">{team.name}</h1>
-                <p className="mt-0.5 text-haze">{team.act_title}</p>
+                <p className="mt-0.5 text-haze">{performance.title}</p>
               </div>
             </div>
-            {(team.act_desc || team.bio) && (
+            {(performance.description || team.bio) && (
               <details className="mt-3 text-[15px] text-haze">
                 <summary className="cursor-pointer text-sm text-sky">{t("รายละเอียดทีม", "Team details", "အဖွဲ့အကြောင်း")}</summary>
-                {team.act_desc && <p className="mt-2">{team.act_desc}</p>}
+                {performance.description && <p className="mt-2">{performance.description}</p>}
                 {team.bio && <p className="mt-2 text-dim">{team.bio}</p>}
                 <p className="mt-2 text-dim tabular">{t(`สมาชิก ${team.member_count} คน`, `Members · ${team.member_count}`, `အဖွဲ့ဝင် ${team.member_count} ဦး`)}{team.department ? ` · ${team.department}` : ""}</p>
               </details>

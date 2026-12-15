@@ -1,4 +1,5 @@
 "use client";
+import { performanceDisplay } from "@/lib/performance-display";
 import { useLanguage } from "@/lib/language";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -24,9 +25,10 @@ type LineupTeam = PublicData["lineup"][number];
  * so the MC never has to read the introduction out of the performance time.
  */
 function NextBriefing({ team, minutes }: { team: LineupTeam; minutes: [number, number] }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const performance = performanceDisplay(team, lang);
   const members = (team.members ?? "").split(/\n|,/).map((m) => m.trim()).filter(Boolean);
-  const empty = !team.act_desc && !team.bio && members.length === 0;
+  const empty = !performance.description && !team.bio && members.length === 0;
   return (
     <article className="rounded-3xl bg-night-2 p-5 ring-2 ring-rose/60" aria-label={t("ข้อมูลทีมถัดไปสำหรับพิธีกร", "Next team briefing for the host", "အစီအစဉ်မှူးအတွက် နောက်အဖွဲ့ အချက်အလက်များ")}>
       <div className="flex items-center justify-between gap-3">
@@ -37,17 +39,17 @@ function NextBriefing({ team, minutes }: { team: LineupTeam; minutes: [number, n
         <Photo src={team.photo_url} name={team.name} size={96} />
         <div className="min-w-0">
           <h2 className="font-display text-3xl leading-tight text-cream [text-wrap:balance]">{team.name}</h2>
-          <p className="mt-1 text-lg text-amber">{team.act_title}</p>
+          <p className="mt-1 text-lg text-amber">{performance.title}</p>
           <p className="mt-1 text-[15px] text-haze tabular">
             {[team.department, `${team.member_count} ${t("คน", "people", "ဦး")}`, t(`แสดง ${minutes[0]}–${minutes[1]} นาที`, `Duration ${minutes[0]}–${minutes[1]} min`, `ကြာချိန် ${minutes[0]}–${minutes[1]} မိနစ်`)].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
       <div className="mt-4 space-y-4 text-[18px] leading-relaxed">
-        {team.act_desc && (
+        {performance.description && (
           <section>
             <h3 className="text-sm font-semibold text-rose">{t("เกี่ยวกับการแสดง", "About the act", "ဖျော်ဖြေမှုအကြောင်း")}</h3>
-            <p className="mt-1 whitespace-pre-line text-cream">{team.act_desc}</p>
+            <p className="mt-1 whitespace-pre-line text-cream">{performance.description}</p>
           </section>
         )}
         {team.bio && (

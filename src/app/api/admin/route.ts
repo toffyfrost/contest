@@ -1,3 +1,4 @@
+import { fillActTranslations, readActTranslations } from "@/lib/act-translation";
 import { after } from "next/server";
 import { translationItems, editTranslation, fillTranslations } from "@/lib/content-translation";
 import { randomUUID } from "crypto";
@@ -22,7 +23,7 @@ export async function GET() {
     board(),
     select<Submission>("submissions"),
   ]);
-  return json({ translationItems: await translationItems(event, criteria), event, criteria, judges, teams: teams.sort(byOrder), stage, history: b.history, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
+  return json({ translationItems: await translationItems(event, criteria), event, criteria, judges, teams: await readActTranslations(teams.sort(byOrder)), stage, history: b.history, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
 }
 
 const EVENT_FIELDS: (keyof EventInfo)[] = [
@@ -41,6 +42,11 @@ export async function POST(req: Request) {
   const body = (await req.json()) as Record<string, unknown> & { action: string };
   const id = body.id as string | undefined;
 
+  if (body.action === "retryActTranslations") {
+    if (!id || !(await select<Team>("teams", { id, status: "approved" })).length) return fail("ไม่พบทีม");
+    after(() => fillActTranslations(id));
+    return json({ ok: true });
+  }
   if (body.action === "editTranslation") {
     if (!(await editTranslation(body))) return fail("กรุณาตรวจสอบคำแปลและต้นฉบับอีกครั้ง");
     await pulse();
@@ -147,7 +153,11 @@ export async function POST(req: Request) {
       break;
     }
     case "updateTeam": {
-      await update("teams", { id }, pick<Team>(body.patch as Record<string, unknown>, TEAM_FIELDS));
+      const patch = pick<Team>(body.patch as Record<string, unknown>, TEAM_FIELDS);
+      await update("teams", { id }, patch);
+      if (id && (patch.status === "approved" || "act_title" in patch || "act_desc" in patch)) {
+        after(() => fillActTranslations(id));
+      }
       break;
     }
     case "deleteTeam": {

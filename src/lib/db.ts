@@ -205,7 +205,7 @@ export async function changeResults(command: ResultCommand) {
   await persist();
 }
 
-export type TranslationRow = {source_hash: string; lang: "en" | "my"; translation: string};
+export type TranslationRow = {source_hash: string; lang: "en" | "my" | "th"; translation: string};
 
 export async function readTranslations(hashes: string[]): Promise<TranslationRow[]> {
   if (!hashes.length) return [];

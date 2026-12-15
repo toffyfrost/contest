@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { fillActTranslations, readActTranslations } from "@/lib/act-translation";
 import { translationItems } from "@/lib/content-translation";
 import { normalizeDigits } from "@/lib/translations";
 import { lineUser, touchMember } from "@/lib/auth";
@@ -30,7 +32,7 @@ export async function GET(req: Request) {
     const mySubs = await select<Submission>("submissions", { judge_id: judge.id });
     judging = {
       judge: publicJudge(judge),
-      current: current ? publicTeam(current) : null,
+      current: current ? (await readActTranslations([publicTeam(current)]))[0] : null,
       values: Object.fromEntries(scores.map((s) => [s.criterion_id, Number(s.value)])),
       submitted: Boolean(submitted),
       progress: { done: mySubs.length, total: lineup },
@@ -85,6 +87,9 @@ export async function POST(req: Request) {
         perform_order: null,
         created_at: new Date().toISOString(),
       });
+    if (existing?.status === "approved" && (existing.act_title !== fields.act_title || existing.act_desc !== fields.act_desc)) {
+      after(() => fillActTranslations(existing.id));
+    }
     await pulse();
     return json({ ok: true });
   }
