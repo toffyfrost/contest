@@ -3,7 +3,7 @@
 import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, MapPin, Gavel, Settings, Trophy, UsersRound } from "lucide-react";
+import { CalendarDays, MapPin, Gavel, Settings, Trophy, UsersRound, Crown } from "lucide-react";
 import { lineFetch, readJson, useLive } from "@/lib/client";
 import type { PublicData } from "@/lib/public-types";
 import { Loading, Photo, Title } from "@/components/ui";
@@ -99,7 +99,8 @@ export default function Home() {
             {me?.team ? t("ทีมของฉัน", "My team", "ကျွန်ုပ်၏အဖွဲ့") : t("สมัครเข้าประกวด", "Enter the contest", "ပြိုင်ပွဲဝင်ရန်")}
           </Link>
         )}
-        <Link href="/costume" className="flex min-h-12 items-center justify-center bg-night-3 px-3 text-center font-semibold hover:bg-line">
+        <Link href="/costume" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-night-3 px-3 py-2 text-center font-semibold text-cream transition-colors hover:bg-line focus-visible:outline">
+          <Crown className="size-4 text-amber" />
           {t("ขวัญใจงานวัด", "Temple Fair Favourite", "ဘုရားပွဲ အချစ်တော်")}
         </Link>
         <Link href="/board" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-night-3 font-semibold transition hover:bg-line">

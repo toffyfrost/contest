@@ -122,6 +122,7 @@ export async function postJson<T = { ok: true }>(url: string, body: unknown, via
 
 /* ---------------- Realtime pulse ---------------- */
 let sb: SupabaseClient | null | undefined;
+let liveChannelSequence = 0;
 function browserSupabase() {
   if (sb !== undefined) return sb;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -166,8 +167,10 @@ export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
   useEffect(() => {
     queueMicrotask(refresh);
     const client = browserSupabase();
+    // Multiple live screens can be mounted together (for example, the shared
+    // admin page and its selected activity). Each needs its own channel topic.
     const channel = client
-      ?.channel("stage")
+      ?.channel(`stage-${++liveChannelSequence}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "stage_state" }, () => refresh())
       .subscribe();
     const timer = setInterval(refresh, client ? pollMs * 2 : pollMs);
