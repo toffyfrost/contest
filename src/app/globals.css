@@ -17,8 +17,8 @@
   --color-sky: #6bc6ff;
   --color-ember: #ff6a55;
 
-  --font-sans: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-chonburi), var(--font-anuphan), serif;
+  --font-sans: var(--font-anuphan), var(--font-myanmar), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chonburi), var(--font-anuphan), var(--font-myanmar), serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -171,4 +171,46 @@ a {
     from { opacity: 0; transform: translateY(1.5rem) scale(.95); }
     to { opacity: 1; transform: none; }
   }
+}
+
+.language-picker {
+  display: flex;
+  gap: .125rem;
+  align-items: center;
+  width: fit-content;
+  margin: max(.75rem, env(safe-area-inset-top)) auto 0;
+  max-width: calc(100% - 1rem);
+  padding: .1875rem;
+  border-radius: 2rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-night-2);
+  color: var(--color-haze);
+}
+.language-picker svg { margin-inline: .625rem .25rem; }
+.language-picker button {
+  min-height: 44px;
+  padding: .25rem clamp(.65rem, 3vw, 1.1rem);
+  border-radius: 2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.language-picker button[aria-pressed="true"] { color: var(--color-night); background: var(--color-amber); }
+.language-picker button[lang="my"] { font-family: var(--font-myanmar), sans-serif; }
+html:fullscreen .language-picker, body:has(.theatre) .language-picker { display: none; }
+html[lang="my"] {
+  --font-sans: var(--font-myanmar), var(--font-anuphan), sans-serif;
+  --font-display: var(--font-myanmar), var(--font-anuphan), sans-serif;
+}
+html[lang="my"] :is(p, label, button, li, summary, h1, h2, h3, textarea, input, a, legend, td, th) {
+  line-height: 1.85;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+html[lang="my"] main h1.font-display { font-size: clamp(1.45rem, 7vw, 2.8rem); }
+html[lang="my"] .font-display { font-weight: 700; line-height: 1.7; }
+html:not([lang="th"]) :is(button, a).inline-flex:not([class*="size-"]) {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
 }

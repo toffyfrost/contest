@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { lineFetch, postJson, readJson, useLive } from "@/lib/client";
@@ -28,17 +29,17 @@ let triedLine = false;
 
 export type Act = (body: Record<string, unknown>) => Promise<boolean>;
 
-const TABS = [
-  ["stage", "ควบคุมเวที"],
-  ["teams", "ทีม"],
-  ["members", "สมาชิก/สิทธิ์"],
-  ["judges", "กรรมการ"],
-  ["criteria", "เกณฑ์คะแนน"],
-  ["event", "ตั้งค่างาน"],
-] as const;
-type TabId = (typeof TABS)[number][0];
-
 export default function AdminPage() {
+  const { t: tr, content } = useLanguage();
+  const TABS = [
+    ["stage", tr("ควบคุมเวที", "Stage control", "စင်မြင့်ထိန်းချုပ်ရန်")],
+    ["teams", tr("ทีม", "Teams", "အသင်းများ")],
+    ["members", tr("สมาชิก/สิทธิ์", "Members & roles", "အဖွဲ့ဝင်နှင့် လုပ်ပိုင်ခွင့်")],
+    ["judges", tr("กรรมการ", "Judges", "ဒိုင်များ")],
+    ["criteria", tr("เกณฑ์คะแนน", "Criteria", "အမှတ်ပေးစံနှုန်း")],
+    ["event", tr("ตั้งค่างาน", "Event settings", "ပွဲဆက်တင်များ")],
+  ] as const;
+  type TabId = (typeof TABS)[number][0];
   const [tab, setTab] = useState<TabId>("stage");
   const [toast, setToast] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const { data, error, online, refresh, setData } = useLive<AdminData | "login">(async () => {
@@ -82,8 +83,8 @@ export default function AdminPage() {
       <header className="sticky top-0 z-20 border-b border-line bg-night/92 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0 flex-1 py-2">
-            <p className="text-[12px] text-dim">หลังบ้าน</p>
-            <p className="truncate font-display text-lg text-amber">{data.event.name}</p>
+            <p className="text-[12px] text-dim">{tr("หลังบ้าน", "Admin panel", "စီမံရေးစာမျက်နှာ")}</p>
+            <p className="truncate font-display text-lg text-amber">{content(data.event.name)}</p>
           </div>
           <Button
             size="sm"
@@ -93,7 +94,7 @@ export default function AdminPage() {
               setData("login");
             }}
           >
-            <LogOut className="size-4" /> ออก
+            <LogOut className="size-4" /> {tr("ออก", "Sign out", "ထွက်ရန်")}
           </Button>
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 sm:px-5" role="tablist">
@@ -120,7 +121,7 @@ export default function AdminPage() {
 
       {!data.usingSupabase && (
         <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
-          <Notice>โหมดทดลองในเครื่อง: ข้อมูลเก็บในไฟล์ .data/db.json (ยังไม่ได้เชื่อม Supabase)</Notice>
+          <Notice>{tr("โหมดทดลองในเครื่อง: ข้อมูลเก็บในไฟล์ .data/db.json (ยังไม่ได้เชื่อม Supabase)", "Local demo mode. Data is stored in .data/db.json. Supabase is disconnected.", "စက်တွင်းစမ်းသပ်မှု။ ဒေတာကို .data/db.json တွင် သိမ်းထားသည်။ Supabase မချိတ်ရသေးပါ။")}</Notice>
         </div>
       )}
 
@@ -143,13 +144,14 @@ export default function AdminPage() {
 }
 
 function Login({ onDone }: { onDone: () => void }) {
+  const { t: tr } = useLanguage();
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   return (
     <main className="mx-auto grid min-h-dvh max-w-sm content-center px-5">
       <div className="bulb-string mb-8" aria-hidden />
-      <Title>หลังบ้านแอดมิน</Title>
+      <Title>{tr("หลังบ้านแอดมิน", "Admin panel", "စီမံရေးစာမျက်နှာ")}</Title>
       <form
         className="mt-6 space-y-3"
         onSubmit={async (e) => {
@@ -167,12 +169,12 @@ function Login({ onDone }: { onDone: () => void }) {
           }
         }}
       >
-        <Field label="รหัสผ่านแอดมิน">
+        <Field label={tr("รหัสผ่านแอดมิน", "Admin password", "စီမံသူစကားဝှက်")}>
           <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" autoFocus />
         </Field>
         {err && <Notice tone="error">{err}</Notice>}
         <Button tone="primary" size="lg" className="w-full" busy={busy} disabled={!pw}>
-          เข้าสู่ระบบ
+          {tr("เข้าสู่ระบบ", "Sign in", "ဝင်ရန်")}
         </Button>
       </form>
     </main>

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import type { Criterion, RankRow } from "@/lib/types";
 import { fmtScore } from "@/lib/client";
@@ -25,6 +26,7 @@ export function Leaderboard({
   breakdown?: boolean;
   rowHeight?: number;
 }) {
+  const { t, content } = useLanguage();
   const [prevRows, setPrevRows] = useState(rows);
   const [changed, setChanged] = useState<Map<string, number>>(new Map());
   const [gen, setGen] = useState(0);
@@ -44,7 +46,7 @@ export function Leaderboard({
   const h = breakdown ? rowHeight + 22 : rowHeight;
 
   return (
-    <ol className="relative" style={{ height: rows.length * (h + 8) }} aria-label="อันดับคะแนน">
+    <ol className="relative" style={{ height: rows.length * (h + 8) }} aria-label={t("อันดับคะแนน", "Standings", "အမှတ်အဆင့်များ")}>
       {rows.map((r, i) => {
         const live = r.team.id === liveId;
         return (
@@ -68,17 +70,17 @@ export function Leaderboard({
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
                   {r.team.name}
-                  {live && <span className="ml-2 rounded-full bg-amber px-2 py-0.5 align-middle text-[11px] font-bold text-night">บนเวที</span>}
+                  {live && <span className="ml-2 rounded-full bg-amber px-2 py-0.5 align-middle text-[11px] font-bold text-night">{t("บนเวที", "On stage", "စင်ပေါ်တွင်")}</span>}
                 </p>
                 <p className="truncate text-[13px] text-dim">
                   {r.team.act_title}
-                  {judgeCount > 0 && <span className="tabular"> · กรรมการส่ง {r.submitted}/{judgeCount}</span>}
+                  {judgeCount > 0 && <span className="tabular"> · {t("กรรมการส่ง", "Judges in", "ပို့ပြီးဒိုင်")} {r.submitted}/{judgeCount}</span>}
                 </p>
                 {breakdown && (
-                  <p className="mt-1 flex gap-3 overflow-hidden text-[12px] text-haze tabular">
+                  <p className="mt-1 flex gap-3 overflow-x-auto text-[12px] text-haze tabular">
                     {criteria.map((c, ci) => (
-                      <span key={c.id} title={c.name} className="shrink-0">
-                        ข้อ{ci + 1} {r.submitted ? fmtScore(r.byCriterion[c.id], 1) : "–"}
+                      <span key={c.id} title={content(c.name)} className="shrink-0">
+                        {t("ข้อ", "No. ", "အမှတ်စဉ် ")}{ci + 1} {r.submitted ? fmtScore(r.byCriterion[c.id], 1) : "–"}
                       </span>
                     ))}
                   </p>

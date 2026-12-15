@@ -1,8 +1,10 @@
 "use client";
+
+import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Gavel, Settings, Trophy, UsersRound } from "lucide-react";
-import { fmtThaiDate, lineFetch, readJson, useLive } from "@/lib/client";
+import { CalendarDays, MapPin, Gavel, Settings, Trophy, UsersRound } from "lucide-react";
+import { lineFetch, readJson, useLive } from "@/lib/client";
 import type { PublicData } from "@/lib/public-types";
 import { Loading, Photo, Title } from "@/components/ui";
 
@@ -13,6 +15,7 @@ interface MeLite {
 }
 
 export default function Home() {
+  const { t, date, content } = useLanguage();
   const { data } = useLive(async () => readJson<PublicData>(await fetch("/api/public", { cache: "no-store" })), 15000);
   const [me, setMe] = useState<MeLite | null>(null);
   useEffect(() => {
@@ -26,41 +29,46 @@ export default function Home() {
   const total = criteria.reduce((a, c) => a + c.max_score, 0);
 
   return (
-    <main className="mx-auto max-w-xl px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
+    <main className="mx-auto max-w-xl [overflow-wrap:anywhere] px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <div className="bulb-string -mx-5 mb-8" aria-hidden />
 
       {event.poster_url && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={event.poster_url} alt={`โปสเตอร์ ${event.name}`} className="mb-6 w-full rounded-2xl ring-1 ring-line" />
+        <img src={event.poster_url} alt={`${t("โปสเตอร์", "Poster", "ပိုစတာ")} ${content(event.name)}`} className="mb-6 w-full rounded-2xl ring-1 ring-line" />
       )}
 
-      <Title className="text-[clamp(2.2rem,10vw,3.4rem)]">{event.name}</Title>
-      <p className="mt-3 text-lg text-cream">{event.tagline}</p>
+      <Title className="text-[clamp(2.2rem,10vw,3.4rem)]">{content(event.name)}</Title>
+      <p className="mt-3 text-lg text-cream">{content(event.tagline)}</p>
 
       <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-haze">
         {event.event_date && (
           <div className="flex items-center gap-2">
             <CalendarDays className="size-4 text-amber" aria-hidden />
-            <dt className="sr-only">วันแข่งขัน</dt>
-            <dd>แข่งขัน {fmtThaiDate(event.event_date)}</dd>
+            <dt className="sr-only">{t("วันแข่งขัน", "Contest date", "ပြိုင်ပွဲနေ့")}</dt>
+            <dd>{t("แข่งขัน", "Contest", "ပြိုင်ပွဲရက်")} {date(event.event_date)}</dd>
           </div>
         )}
         {event.register_deadline && (
           <div className="flex items-center gap-2">
             <UsersRound className="size-4 text-rose" aria-hidden />
-            <dt className="sr-only">ปิดรับสมัคร</dt>
-            <dd>สมัครภายใน {fmtThaiDate(event.register_deadline)}</dd>
+            <dt className="sr-only">{t("ปิดรับสมัคร", "Registration deadline", "စာရင်းပိတ်ရက်")}</dt>
+            <dd>{t("สมัครภายใน", "Register by", "နောက်ဆုံးစာရင်းသွင်းရက်")} {date(event.register_deadline)}</dd>
           </div>
         )}
+        {event.venue && <div className="flex items-center gap-2">
+          <MapPin className="size-4 shrink-0 text-mint" aria-hidden />
+          <dt className="sr-only">{t("สถานที่", "Venue", "ကျင်းပမည့်နေရာ")}</dt>
+          <dd>{content(event.venue)}</dd>
+        </div>}
       </dl>
 
       {me && (
         <div className="mt-7 flex items-center gap-3">
           <Photo src={me.user.picture} name={me.user.name} size={40} className="rounded-full" />
           <p className="min-w-0 text-[15px]">
-            สวัสดี <b className="font-semibold">{me.user.name}</b>
+            {t("สวัสดี", "Hello", "မင်္ဂလာပါ")} <b className="font-semibold">{me.user.name}</b>
             <span className="block text-[13px] text-dim">
-              {[me.roles.admin && "แอดมิน", me.roles.judge && "กรรมการ", me.team && `ทีม ${me.team.name}`].filter(Boolean).join(" · ") || "ผู้ชม"}
+              {[me.roles.admin && t("แอดมิน", "Admin", "စီမံသူ"), me.roles.judge && t("กรรมการ", "Judge", "ဒိုင်"), me.team && `${t("ทีม", "Team", "အဖွဲ့")} ${me.team.name}`].filter(Boolean).join(" · ") || t("ผู้ชม", "Audience", "ပရိသတ်")}
             </span>
           </p>
         </div>
@@ -70,13 +78,13 @@ export default function Home() {
         {(me?.roles.judge || me?.roles.admin) && (
           <div className="grid grid-cols-2 gap-3">
             {me.roles.judge && (
-              <Link href="/judge" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-amber text-lg font-semibold text-night transition active:scale-[0.98]">
-                <Gavel className="size-5" /> ให้คะแนน
+              <Link href="/judge" className="flex min-h-14 px-2 py-2 text-center items-center justify-center gap-2 rounded-2xl bg-amber text-lg font-semibold text-night transition active:scale-[0.98]">
+                <Gavel className="size-5" /> {t("ให้คะแนน", "Score", "အမှတ်ပေးရန်")}
               </Link>
             )}
             {me.roles.admin && (
-              <Link href="/admin" className={`flex h-14 items-center justify-center gap-2 rounded-2xl bg-sky text-lg font-semibold text-night transition active:scale-[0.98] ${me.roles.judge ? "" : "col-span-2"}`}>
-                <Settings className="size-5" /> หลังบ้าน
+              <Link href="/admin" className={`flex min-h-14 px-2 py-2 text-center items-center justify-center gap-2 rounded-2xl bg-sky text-lg font-semibold text-night transition active:scale-[0.98] ${me.roles.judge ? "" : "col-span-2"}`}>
+                <Settings className="size-5" /> {t("หลังบ้าน", "Admin", "စီမံရန်")}
               </Link>
             )}
           </div>
@@ -84,21 +92,21 @@ export default function Home() {
         {(event.registration_open || me?.team) && (
           <Link
             href="/register"
-            className="flex h-14 items-center justify-center rounded-2xl bg-rose text-lg font-semibold text-night shadow-[0_8px_28px_-10px_rgb(255_92_138/0.9)] transition active:scale-[0.98]"
+            className="flex min-h-14 px-2 py-2 text-center items-center justify-center rounded-2xl bg-rose text-lg font-semibold text-night shadow-[0_8px_28px_-10px_rgb(255_92_138/0.9)] transition active:scale-[0.98]"
           >
-            {me?.team ? "ทีมของฉัน" : "สมัครเข้าประกวด"}
+            {me?.team ? t("ทีมของฉัน", "My team", "ကျွန်ုပ်၏အဖွဲ့") : t("สมัครเข้าประกวด", "Enter the contest", "ပြိုင်ပွဲဝင်ရန်")}
           </Link>
         )}
         <Link href="/board" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-night-3 font-semibold transition hover:bg-line">
-          <Trophy className="size-4 text-amber" /> อันดับคะแนน
+          <Trophy className="size-4 text-amber" /> {t("อันดับคะแนน", "Leaderboard", "အမှတ်အဆင့်ဇယား")}
         </Link>
       </nav>
 
       {event.prizes && (
         <section className="mt-12">
-          <h2 className="font-display text-xl text-amber">เงินรางวัล</h2>
+          <h2 className="font-display text-xl text-amber">{t("เงินรางวัล", "Cash prizes", "ဆုကြေးငွေ")}</h2>
           <ol className="mt-3 divide-y divide-line/70">
-            {event.prizes.split("\n").filter(Boolean).map((p, i) => (
+            {content(event.prizes).split("\n").filter(Boolean).map((p, i) => (
               <li key={i} className="flex items-baseline gap-3 py-2.5 text-[15px]">
                 <span className="w-6 font-display text-lg text-amber tabular">{i + 1}</span>
                 {p}
@@ -110,9 +118,9 @@ export default function Home() {
 
       {event.rules && (
         <section className="mt-10">
-          <h2 className="font-display text-xl text-amber">กติกา</h2>
+          <h2 className="font-display text-xl text-amber">{t("กติกา", "Rules", "စည်းကမ်းများ")}</h2>
           <ul className="mt-3 space-y-2 text-[15px] leading-relaxed text-haze">
-            {event.rules.split("\n").filter(Boolean).map((r, i) => (
+            {content(event.rules).split("\n").filter(Boolean).map((r, i) => (
               <li key={i} className="flex gap-3">
                 <span className="mt-2 size-1.5 shrink-0 rounded-full bg-rose" aria-hidden />
                 {r}
@@ -123,25 +131,25 @@ export default function Home() {
       )}
 
       <section className="mt-10">
-        <h2 className="font-display text-xl text-amber">เกณฑ์การให้คะแนน</h2>
+        <h2 className="font-display text-xl text-amber">{t("เกณฑ์การให้คะแนน", "Scoring criteria", "အမှတ်ပေးစံနှုန်းများ")}</h2>
         <ul className="mt-3 divide-y divide-line/70">
           {criteria.map((c) => (
             <li key={c.id} className="py-3">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="font-semibold">{c.name}</span>
-                <span className="shrink-0 text-amber tabular">{c.max_score} คะแนน</span>
+                <span className="font-semibold">{content(c.name)}</span>
+                <span className="shrink-0 text-amber tabular">{c.max_score} {t("คะแนน", "points", "မှတ်")}</span>
               </div>
-              {c.description && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-haze">{c.description}</p>}
+              {c.description && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-haze">{content(c.description)}</p>}
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-right text-sm text-dim tabular">รวม {total} คะแนน · ใช้คะแนนเฉลี่ยของกรรมการ</p>
+        <p className="mt-2 text-right text-sm text-dim tabular">{t("รวม", "Total", "စုစုပေါင်း")} {total} {t("คะแนน", "points", "မှတ်")} · {t("ใช้คะแนนเฉลี่ยของกรรมการ", "Based on the judges’ average score", "ဒိုင်များ၏ ပျမ်းမျှအမှတ်ဖြင့် တွက်ချက်သည်")}</p>
       </section>
 
       {lineup.length > 0 && (
-        <p className="mt-10 text-center text-sm text-haze">ทีมที่ผ่านการยืนยันแล้ว {lineup.length} ทีม</p>
+        <p className="mt-10 text-center text-sm text-haze">{t("ทีมที่ผ่านการยืนยันแล้ว", "Confirmed teams", "အတည်ပြုပြီးသော အဖွဲ့များ")} {lineup.length} {t("ทีม", "", "ဖွဲ့")}</p>
       )}
-      {event.contact && <p className="mt-2 text-center text-sm text-dim">สอบถามเพิ่มเติม: {event.contact}</p>}
+      {event.contact && <p className="mt-2 text-center text-sm text-dim">{t("สอบถามเพิ่มเติม:", "Contact:", "ဆက်သွယ်ရန် -")} {content(event.contact)}</p>}
     </main>
   );
 }

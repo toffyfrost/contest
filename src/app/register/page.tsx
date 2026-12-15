@@ -1,8 +1,11 @@
 "use client";
+
+import { normalizeDigits } from "@/lib/translations";
+import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Clock3, XCircle } from "lucide-react";
-import { closeLiff, fmtThaiDate, lineFetch, postJson, readJson, uploadPhoto } from "@/lib/client";
+import { closeLiff, lineFetch, postJson, readJson, uploadPhoto } from "@/lib/client";
 import type { Criterion, EventInfo, StageState, Team } from "@/lib/types";
 import { Button, Field, Input, Loading, Notice, PhotoPicker, Textarea, Title } from "@/components/ui";
 
@@ -28,13 +31,13 @@ const EMPTY = {
   lead_line: "",
 };
 
-const STATUS = {
-  pending: { icon: Clock3, text: "รอทีมงานยืนยัน", cls: "text-amber" },
-  approved: { icon: CheckCircle2, text: "ยืนยันแล้ว พร้อมขึ้นเวที", cls: "text-mint" },
-  rejected: { icon: XCircle, text: "ไม่ผ่านการยืนยัน ติดต่อทีมงาน", cls: "text-ember" },
-};
-
 export default function RegisterPage() {
+  const { t, date, content } = useLanguage();
+  const STATUS = {
+    pending: { icon: Clock3, text: t("รอทีมงานยืนยัน", "Awaiting confirmation", "အတည်ပြုချက် စောင့်ဆိုင်းနေသည်"), cls: "text-amber" },
+    approved: { icon: CheckCircle2, text: t("ยืนยันแล้ว พร้อมขึ้นเวที", "Confirmed and ready to perform", "အတည်ပြုပြီးပါပြီ။ ဖျော်ဖြေရန် အသင့်ဖြစ်ပါပြီ"), cls: "text-mint" },
+    rejected: { icon: XCircle, text: t("ไม่ผ่านการยืนยัน ติดต่อทีมงาน", "Registration declined. Contact the organizers.", "အတည်မပြုပါ။ ပွဲစီစဉ်သူများကို ဆက်သွယ်ပါ"), cls: "text-ember" },
+  };
   const [me, setMe] = useState<Me | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [editing, setEditing] = useState(false);
@@ -65,9 +68,11 @@ export default function RegisterPage() {
   }, []);
 
   if (loadErr) return <main className="mx-auto max-w-xl p-5"><Notice tone="error">{loadErr}</Notice></main>;
-  if (!me) return <Loading label="กำลังเชื่อมต่อ LINE…" />;
+  if (!me) return <Loading label={t("กำลังเชื่อมต่อ LINE…", "Connecting to LINE…", "LINE သို့ ချိတ်ဆက်နေသည်…")} />;
 
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const min = me.event.min_members;
+  const minimum = t(`อย่างน้อย ${min} คนต่อทีม`, `At least ${min} members per team`, `တစ်ဖွဲ့လျှင် အနည်းဆုံး ${min} ဦး`);
   const team = me.team;
   const closed = !me.event.registration_open;
   const showForm = (!team && !closed) || (editing && !closed);
@@ -89,14 +94,14 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl px-5 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
-      <Link href="/" className="-ml-2 inline-flex h-10 items-center gap-1 rounded-lg px-2 text-sm text-haze hover:text-cream">
-        <ArrowLeft className="size-4" /> {me.event.name}
+    <main className="mx-auto max-w-xl [overflow-wrap:anywhere] px-5 pb-28 pt-[max(1rem,env(safe-area-inset-top))]">
+      <Link href="/" className="-ml-2 inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm text-haze hover:text-cream">
+        <ArrowLeft className="size-4" /> {content(me.event.name)}
       </Link>
 
       {team && !editing ? (
         <section className="rise mt-4">
-          <Title>ทีมของคุณ</Title>
+          <Title>{t("ทีมของคุณ", "Your team", "သင့်အဖွဲ့")}</Title>
           <div className="mt-6 overflow-hidden rounded-3xl bg-night-2 ring-1 ring-line">
             {team.photo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -111,22 +116,22 @@ export default function RegisterPage() {
                   return <I className="size-4" />;
                 })()}
                 {STATUS[team.status].text}
-                {team.status === "approved" && team.perform_order ? ` · ลำดับที่ ${team.perform_order}` : ""}
+                {team.status === "approved" && team.perform_order ? ` · ${t("ลำดับที่", "Performance order", "ဖျော်ဖြေမည့်အစဉ်")} ${team.perform_order}` : ""}
               </p>
               <h2 className="mt-2 font-display text-2xl text-cream">{team.name}</h2>
               {team.department && <p className="text-haze">{team.department}</p>}
               <dl className="mt-4 space-y-3 text-[15px]">
                 <div>
-                  <dt className="text-sm text-dim">ชุดการแสดง</dt>
+                  <dt className="text-sm text-dim">{t("ชุดการแสดง", "Performance", "ဖျော်ဖြေမှု")}</dt>
                   <dd className="font-semibold">{team.act_title}</dd>
                   {team.act_desc && <dd className="mt-0.5 text-haze">{team.act_desc}</dd>}
                 </div>
                 <div>
-                  <dt className="text-sm text-dim">สมาชิก</dt>
-                  <dd className="tabular">{team.member_count} คน</dd>
+                  <dt className="text-sm text-dim">{t("สมาชิก", "Members", "အဖွဲ့ဝင်များ")}</dt>
+                  <dd className="tabular">{team.member_count} {t("คน", "people", "ဦး")}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-dim">หัวหน้าทีม</dt>
+                  <dt className="text-sm text-dim">{t("หัวหน้าทีม", "Team leader", "အဖွဲ့ခေါင်းဆောင်")}</dt>
                   <dd>
                     {team.lead_name} · <span className="tabular">{team.lead_phone}</span>
                   </dd>
@@ -136,60 +141,60 @@ export default function RegisterPage() {
           </div>
           {!closed ? (
             <Button className="mt-4 w-full" onClick={() => setEditing(true)}>
-              แก้ไขข้อมูลทีม
+              {t("แก้ไขข้อมูลทีม", "Edit team details", "အဖွဲ့အချက်အလက် ပြင်ရန်")}
             </Button>
           ) : (
-            <p className="mt-4 text-center text-sm text-dim">ปิดรับสมัครแล้ว หากต้องแก้ไขข้อมูล ติดต่อ {me.event.contact}</p>
+            <p className="mt-4 text-center text-sm text-dim">{t("ปิดรับสมัครแล้ว หากต้องแก้ไขข้อมูล ติดต่อ", "Registration has closed. For changes, contact", "စာရင်းပိတ်ပါပြီ။ ပြင်ဆင်လိုပါက ဆက်သွယ်ရန် -")} {content(me.event.contact)}</p>
           )}
           <Button tone="quiet" className="mt-2 w-full bg-transparent" onClick={closeLiff}>
-            ปิดหน้าต่าง
+            {t("ปิดหน้าต่าง", "Close window", "ဝင်းဒိုးပိတ်ရန်")}
           </Button>
         </section>
       ) : !showForm ? (
         <section className="mt-6">
-          <Title>ปิดรับสมัครแล้ว</Title>
-          <p className="mt-3 text-haze">ขอบคุณที่สนใจ แล้วพบกันในงาน {fmtThaiDate(me.event.event_date)}</p>
+          <Title>{t("ปิดรับสมัครแล้ว", "Registration closed", "စာရင်းပိတ်ပါပြီ")}</Title>
+          <p className="mt-3 text-haze">{t("ขอบคุณที่สนใจ แล้วพบกันในงาน", "Thanks for your interest! See you at the event on", "စိတ်ဝင်စားပေးလို့ ကျေးဇူးတင်ပါတယ်။ ပွဲနေ့မှာ တွေ့ကြမယ်နော်။")} {date(me.event.event_date)}</p>
         </section>
       ) : (
         <form onSubmit={submit} className="mt-4 space-y-8" noValidate>
           <header>
-            <Title>{team ? "แก้ไขข้อมูลทีม" : "สมัครเข้าประกวด"}</Title>
+            <Title>{team ? t("แก้ไขข้อมูลทีม", "Edit team details", "အဖွဲ့အချက်အလက် ပြင်ရန်") : t("สมัครเข้าประกวด", "Enter the contest", "ပြိုင်ပွဲဝင်ရန်")}</Title>
             {me.event.register_deadline && (
-              <p className="mt-2 text-haze">รับสมัครถึง {fmtThaiDate(me.event.register_deadline)} · ทีมละ {me.event.min_members} คนขึ้นไป</p>
+              <p className="mt-2 text-haze">{t("รับสมัครถึง", "Register by", "နောက်ဆုံးစာရင်းသွင်းရက်")} {date(me.event.register_deadline)} · {minimum}</p>
             )}
           </header>
 
-          <fieldset className="space-y-4">
-            <legend className="mb-3 font-display text-lg text-amber">ทีม</legend>
+          <fieldset className="min-w-0 space-y-4">
+            <legend className="mb-3 font-display text-lg text-amber">{t("ทีม", "Team", "အဖွဲ့")}</legend>
             <PhotoPicker
               wide
-              name="รูปทีม"
-              label="เพิ่มรูปทีม"
+              name={t("รูปทีม", "Team photo", "အဖွဲ့ဓာတ်ပုံ")}
+              label={t("เพิ่มรูปทีม", "Add team photo", "အဖွဲ့ဓာတ်ပုံ ထည့်ရန်")}
               value={form.photo_url}
               onPick={async (f) => set("photo_url", await uploadPhoto(f, { viaLine: true }))}
             />
-            <Field label="ชื่อทีม *">
-              <Input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={60} required placeholder="เช่น ลิเกบัญชีซิ่ง" />
+            <Field label={t("ชื่อทีม *", "Team name *", "အဖွဲ့အမည် *")}>
+              <Input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={60} required placeholder={t("เช่น ลิเกบัญชีซิ่ง", "e.g. Accounting All-Stars", "ဥပမာ - စာရင်းကိုင်ကြယ်ပွင့်များ")} />
             </Field>
-            <Field label="แผนก / สังกัด">
+            <Field label={t("แผนก / สังกัด", "Department / organization", "ဌာန / အဖွဲ့အစည်း")}>
               <Input value={form.department} onChange={(e) => set("department", e.target.value)} maxLength={80} />
             </Field>
-            <Field label="แนะนำทีมสั้นๆ" hint={`${form.bio.length}/300`}>
+            <Field label={t("แนะนำทีมสั้นๆ", "Brief team introduction", "အဖွဲ့မိတ်ဆက် အကျဉ်း")} hint={`${form.bio.length}/300`}>
               <Textarea value={form.bio} onChange={(e) => set("bio", e.target.value)} maxLength={300} />
             </Field>
           </fieldset>
 
-          <fieldset className="space-y-4">
-            <legend className="mb-3 font-display text-lg text-amber">การแสดง</legend>
-            <Field label="ชื่อชุดการแสดง *">
+          <fieldset className="min-w-0 space-y-4">
+            <legend className="mb-3 font-display text-lg text-amber">{t("การแสดง", "Performance", "ဖျော်ဖြေမှု")}</legend>
+            <Field label={t("ชื่อชุดการแสดง *", "Performance title *", "ဖျော်ဖြေမှုအမည် *")}>
               <Input value={form.act_title} onChange={(e) => set("act_title", e.target.value)} maxLength={100} required />
             </Field>
-            <Field label="รายละเอียดการแสดงอย่างย่อ" hint={`เวลาแสดง ${me.event.act_minutes_min}–${me.event.act_minutes_max} นาที · ${form.act_desc.length}/500`}>
+            <Field label={t("รายละเอียดการแสดงอย่างย่อ", "Brief performance description", "ဖျော်ဖြေမှုအကြောင်း အကျဉ်း")} hint={`${t("เวลาแสดง", "Duration", "ဖျော်ဖြေချိန်")} ${me.event.act_minutes_min}–${me.event.act_minutes_max} ${t("นาที", "min", "မိနစ်")} · ${form.act_desc.length}/500`}>
               <Textarea value={form.act_desc} onChange={(e) => set("act_desc", e.target.value)} maxLength={500} rows={4} />
             </Field>
-            <Field label="จำนวนสมาชิก *" hint={`อย่างน้อย ${me.event.min_members} คน`}>
+            <Field label={t("จำนวนสมาชิก *", "Number of members *", "အဖွဲ့ဝင်အရေအတွက် *")} hint={minimum}>
               <div className="flex items-center gap-2">
-                <Button type="button" className="size-12 text-xl" onClick={() => set("member_count", Math.max(1, form.member_count - 1))} aria-label="ลดจำนวน">
+                <Button type="button" className="size-12 text-xl" onClick={() => set("member_count", Math.max(1, form.member_count - 1))} aria-label={t("ลดจำนวน", "Decrease member count", "အဖွဲ့ဝင်အရေအတွက် လျှော့ရန်")}>
                   −
                 </Button>
                 <Input
@@ -200,23 +205,23 @@ export default function RegisterPage() {
                   onChange={(e) => set("member_count", Number(e.target.value))}
                   className="w-24 text-center tabular"
                 />
-                <Button type="button" className="size-12 text-xl" onClick={() => set("member_count", form.member_count + 1)} aria-label="เพิ่มจำนวน">
+                <Button type="button" className="size-12 text-xl" onClick={() => set("member_count", form.member_count + 1)} aria-label={t("เพิ่มจำนวน", "Increase member count", "အဖွဲ့ဝင်အရေအတွက် တိုးရန်")}>
                   +
                 </Button>
               </div>
             </Field>
-            <Field label="รายชื่อสมาชิก" hint="บรรทัดละ 1 คน">
+            <Field label={t("รายชื่อสมาชิก", "Member names", "အဖွဲ့ဝင်အမည်များ")} hint={t("บรรทัดละ 1 คน", "One name per line", "တစ်ကြောင်းလျှင် တစ်ဦး")}>
               <Textarea value={form.members} onChange={(e) => set("members", e.target.value)} rows={4} />
             </Field>
           </fieldset>
 
-          <fieldset className="space-y-4">
-            <legend className="mb-3 font-display text-lg text-amber">หัวหน้าทีม</legend>
-            <Field label="ชื่อ-นามสกุล *">
+          <fieldset className="min-w-0 space-y-4">
+            <legend className="mb-3 font-display text-lg text-amber">{t("หัวหน้าทีม", "Team leader", "အဖွဲ့ခေါင်းဆောင်")}</legend>
+            <Field label={t("ชื่อ-นามสกุล *", "Full name *", "အမည်အပြည့်အစုံ *")}>
               <Input value={form.lead_name} onChange={(e) => set("lead_name", e.target.value)} autoComplete="name" />
             </Field>
-            <Field label="เบอร์โทรศัพท์ *">
-              <Input type="tel" inputMode="tel" value={form.lead_phone} onChange={(e) => set("lead_phone", e.target.value)} autoComplete="tel" placeholder="08x-xxx-xxxx" />
+            <Field label={t("เบอร์โทรศัพท์ *", "Phone number *", "ဖုန်းနံပါတ် *")}>
+              <Input type="tel" inputMode="tel" value={form.lead_phone} onChange={(e) => set("lead_phone", normalizeDigits(e.target.value))} autoComplete="tel" placeholder="08x-xxx-xxxx" />
             </Field>
             <Field label="LINE ID">
               <Input value={form.lead_line} onChange={(e) => set("lead_line", e.target.value)} />
@@ -229,11 +234,11 @@ export default function RegisterPage() {
             <div className="mx-auto flex max-w-xl gap-2">
               {team && (
                 <Button type="button" onClick={() => setEditing(false)}>
-                  ยกเลิก
+                  {t("ยกเลิก", "Cancel", "မလုပ်တော့ပါ")}
                 </Button>
               )}
               <Button tone="primary" size="lg" className="flex-1" busy={busy} type="submit">
-                {team ? "บันทึกการแก้ไข" : "ส่งใบสมัคร"}
+                {team ? t("บันทึกการแก้ไข", "Save changes", "သိမ်းရန်") : t("ส่งใบสมัคร", "Submit registration", "စာရင်းသွင်းရန်")}
               </Button>
             </div>
           </div>

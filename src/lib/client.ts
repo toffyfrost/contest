@@ -1,4 +1,6 @@
 "use client";
+import { languageOf } from "./translations";
+import { translateError } from "./errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -44,9 +46,13 @@ export async function closeLiff() {
 }
 
 /* ---------------- JSON helpers ---------------- */
+function message(text: string) {
+  return translateError(text, languageOf(document.documentElement.lang) ?? "th");
+}
+
 export async function readJson<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({ error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้" }));
-  if (!res.ok) throw new Error((data as { error?: string }).error || `ผิดพลาด (${res.status})`);
+  if (!res.ok) throw new Error(message((data as { error?: string }).error || `ผิดพลาด (${res.status})`));
   return data as T;
 }
 
@@ -118,7 +124,7 @@ export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
 /* ---------------- Image upload ---------------- */
 /** Downscales to max 1280px JPEG in the browser before upload (keeps free storage small). */
 export async function shrinkImage(file: File, max = 1280): Promise<File> {
-  if (!file.type.startsWith("image/")) throw new Error("กรุณาเลือกไฟล์รูปภาพ");
+  if (!file.type.startsWith("image/")) throw new Error(message("กรุณาเลือกไฟล์รูปภาพ"));
   const bmp = await createImageBitmap(file).catch(() => null);
   if (!bmp) return file;
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
@@ -143,8 +149,3 @@ export async function uploadPhoto(file: File, opts: { viaLine?: boolean; folder?
 /* ---------------- formatting ---------------- */
 export const fmtScore = (n: number | null | undefined, d = 2) =>
   n === null || n === undefined ? "–" : n.toLocaleString("th-TH", { minimumFractionDigits: d, maximumFractionDigits: d });
-
-export function fmtThaiDate(iso: string | null | undefined) {
-  if (!iso) return "";
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
-}

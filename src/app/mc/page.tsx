@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { readJson, useLive } from "@/lib/client";
@@ -23,13 +24,14 @@ type LineupTeam = PublicData["lineup"][number];
  * so the MC never has to read the introduction out of the performance time.
  */
 function NextBriefing({ team, minutes }: { team: LineupTeam; minutes: [number, number] }) {
+  const { t } = useLanguage();
   const members = (team.members ?? "").split(/\n|,/).map((m) => m.trim()).filter(Boolean);
   const empty = !team.act_desc && !team.bio && members.length === 0;
   return (
-    <article className="rounded-3xl bg-night-2 p-5 ring-2 ring-rose/60" aria-label="ข้อมูลทีมถัดไปสำหรับพิธีกร">
+    <article className="rounded-3xl bg-night-2 p-5 ring-2 ring-rose/60" aria-label={t("ข้อมูลทีมถัดไปสำหรับพิธีกร", "Next team briefing for the host", "အစီအစဉ်မှူးအတွက် နောက်အဖွဲ့ အချက်အလက်များ")}>
       <div className="flex items-center justify-between gap-3">
-        <span className="rounded-full bg-rose px-3 py-1 text-[13px] font-bold text-night">ทีมถัดไป · ลำดับที่ {team.perform_order}</span>
-        <span className="text-sm text-haze">อ่านเตรียมไว้ก่อนกดเริ่ม</span>
+        <span className="rounded-full bg-rose px-3 py-1 text-[13px] font-bold text-night">{t("ทีมถัดไป · ลำดับที่", "Up next · Act", "နောက်အဖွဲ့ · အလှည့်")} {team.perform_order}</span>
+        <span className="text-sm text-haze">{t("อ่านเตรียมไว้ก่อนกดเริ่ม", "Read before starting the act", "မစတင်မီ ကြိုဖတ်ပါ")}</span>
       </div>
       <div className="mt-4 flex gap-4">
         <Photo src={team.photo_url} name={team.name} size={96} />
@@ -37,26 +39,26 @@ function NextBriefing({ team, minutes }: { team: LineupTeam; minutes: [number, n
           <h2 className="font-display text-3xl leading-tight text-cream [text-wrap:balance]">{team.name}</h2>
           <p className="mt-1 text-lg text-amber">{team.act_title}</p>
           <p className="mt-1 text-[15px] text-haze tabular">
-            {[team.department, `${team.member_count} คน`, `แสดง ${minutes[0]}–${minutes[1]} นาที`].filter(Boolean).join(" · ")}
+            {[team.department, `${team.member_count} ${t("คน", "people", "ဦး")}`, t(`แสดง ${minutes[0]}–${minutes[1]} นาที`, `Duration ${minutes[0]}–${minutes[1]} min`, `ကြာချိန် ${minutes[0]}–${minutes[1]} မိနစ်`)].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
       <div className="mt-4 space-y-4 text-[18px] leading-relaxed">
         {team.act_desc && (
           <section>
-            <h3 className="text-sm font-semibold text-rose">เกี่ยวกับการแสดง</h3>
+            <h3 className="text-sm font-semibold text-rose">{t("เกี่ยวกับการแสดง", "About the act", "ဖျော်ဖြေမှုအကြောင်း")}</h3>
             <p className="mt-1 whitespace-pre-line text-cream">{team.act_desc}</p>
           </section>
         )}
         {team.bio && (
           <section>
-            <h3 className="text-sm font-semibold text-rose">แนะนำทีม</h3>
+            <h3 className="text-sm font-semibold text-rose">{t("แนะนำทีม", "Team introduction", "အဖွဲ့မိတ်ဆက်")}</h3>
             <p className="mt-1 whitespace-pre-line text-cream">{team.bio}</p>
           </section>
         )}
         {members.length > 0 && (
           <section>
-            <h3 className="text-sm font-semibold text-rose">สมาชิก</h3>
+            <h3 className="text-sm font-semibold text-rose">{t("สมาชิก", "Members", "အဖွဲ့ဝင်များ")}</h3>
             <ul className="mt-1.5 flex flex-wrap gap-2">
               {members.map((m, i) => (
                 <li key={i} className="rounded-full bg-night-3 px-3 py-1 text-[16px]">
@@ -66,13 +68,14 @@ function NextBriefing({ team, minutes }: { team: LineupTeam; minutes: [number, n
             </ul>
           </section>
         )}
-        {empty && <p className="text-[16px] text-dim">ทีมนี้ยังไม่ได้กรอกรายละเอียดการแสดง ขอข้อมูลจากหัวหน้าทีมก่อนขึ้นเวที</p>}
+        {empty && <p className="text-[16px] text-dim">{t("ทีมนี้ยังไม่ได้กรอกรายละเอียดการแสดง ขอข้อมูลจากหัวหน้าทีมก่อนขึ้นเวที", "No act details yet. Ask the team leader before the act starts.", "ဖျော်ဖြေမှုအသေးစိတ် မဖြည့်ရသေးပါ။ စင်ပေါ်မတက်မီ အဖွဲ့ခေါင်းဆောင်ကို မေးပါ။")}</p>}
       </div>
     </article>
   );
 }
 
 function Mc() {
+  const { t, content } = useLanguage();
   const k = useSearchParams().get("k") ?? "";
   const { data, error, online } = useLive(
     async () => readJson<PublicData>(await fetch(`/api/public?k=${encodeURIComponent(k)}`, { cache: "no-store" })),
@@ -84,13 +87,13 @@ function Mc() {
     const subs = data.submissions ?? [];
     const judgeIds = data.judges.map((j) => j.id);
     const done = new Set(
-      data.lineup.filter((t) => judgeIds.length > 0 && judgeIds.every((j) => subs.some((s) => s.team_id === t.id && s.judge_id === j))).map((t) => t.id),
+      data.lineup.filter((act) => judgeIds.length > 0 && judgeIds.every((j) => subs.some((s) => s.team_id === act.id && s.judge_id === j))).map((t) => t.id),
     );
     const lit = new Set(subs.filter((s) => s.team_id === data.stage.current_team_id).map((s) => s.judge_id));
     return { done, lit };
   }, [data]);
 
-  if (!k) return <main className="p-5"><Notice tone="error">ลิงก์พิธีกรไม่ครบ ขอลิงก์จากแอดมิน</Notice></main>;
+  if (!k) return <main className="p-5"><Notice tone="error">{t("ลิงก์พิธีกรไม่ครบ ขอลิงก์จากแอดมิน", "Incomplete host link. Ask the admin for a new one.", "အစီအစဉ်မှူးလင့်ခ် မပြည့်စုံပါ။ စီမံသူထံမှ လင့်ခ်အသစ် တောင်းပါ။")}</Notice></main>;
   if (error) return <main className="p-5"><Notice tone="error">{error}</Notice></main>;
   if (!data || !derived) return <Loading />;
 
@@ -104,13 +107,13 @@ function Mc() {
       <Offline online={online} />
       <header className="flex items-center justify-between gap-3 py-2">
         <div>
-          <p className="text-sm text-haze">พิธีกร</p>
-          <h1 className="font-display text-xl text-amber sm:text-2xl">{event.name}</h1>
+          <p className="text-sm text-haze">{t("พิธีกร", "Host", "အစီအစဉ်မှူး")}</p>
+          <h1 className="font-display text-xl text-amber sm:text-2xl">{content(event.name)}</h1>
         </div>
         <span className="text-right text-sm text-haze tabular">
-          {derived.done.size}/{lineup.length} ทีม
+          {derived.done.size}/{lineup.length} {t("ทีม", "teams", "ဖွဲ့")}
           <br />
-          <span className={event.show_board ? "text-mint" : "text-dim"}>{["ยังไม่ประกาศ","ประกาศอันดับ 3","ประกาศถึงอันดับ 2","ประกาศครบ 3 รางวัล","เปิดตารางทั้งหมด"][stage.reveal_step ?? 0]}</span>
+          <span className={event.show_board ? "text-mint" : "text-dim"}>{[t("ยังไม่ประกาศ", "Awaiting results", "မကြေညာရသေး"),t("ประกาศอันดับ 3", "3rd place announced", "တတိယဆု ကြေညာပြီး"),t("ประกาศถึงอันดับ 2", "3rd and 2nd announced", "တတိယနှင့် ဒုတိယဆု ကြေညာပြီး"),t("ประกาศครบ 3 รางวัล", "All 3 prizes announced", "ဆု ၃ ဆုလုံး ကြေညာပြီး"),t("เปิดตารางทั้งหมด", "Full standings visible", "အဆင့်အားလုံး ပြထားပြီး")][stage.reveal_step ?? 0]}</span>
         </span>
       </header>
       <div className="bulb-string -mx-4 mb-5 sm:-mx-6" aria-hidden />
@@ -118,10 +121,10 @@ function Mc() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="space-y-4">
           <div className="rounded-2xl bg-night-2 p-4">
-            <h2 className="font-display text-xl text-amber">{stage.result_status === "certified" ? "ผลรับรองแล้ว" : "ผลชั่วคราว"}</h2>
-            <p className="mt-1 text-lg">คิวถัดไป · {next?.name ?? "ไม่มีคิวถัดไป"}</p>
-            {lineup.filter(t => !derived.done.has(t.id) && (t.id === live?.id || data.submissions?.some(s => s.team_id === t.id))).map(t =>
-              <p key={t.id} className="mt-2 text-haze">{t.name} · รอ {judges.filter(j => !data.submissions?.some(s => s.team_id === t.id && s.judge_id === j.id)).map(j => j.name).join(" · ")}</p>)}
+            <h2 className="font-display text-xl text-amber">{stage.result_status === "certified" ? t("ผลรับรองแล้ว", "Certified results", "အတည်ပြုပြီးသော ရလဒ်များ") : t("ผลชั่วคราว", "Provisional results", "ယာယီရလဒ်များ")}</h2>
+            <p className="mt-1 text-lg">{t("คิวถัดไป", "Up next", "နောက်အလှည့်")} · {next?.name ?? t("ไม่มีคิวถัดไป", "No more acts", "နောက်အလှည့် မရှိပါ")}</p>
+            {lineup.filter(t => !derived.done.has(t.id) && (t.id === live?.id || data.submissions?.some(s => s.team_id === t.id))).map(act =>
+              <p key={act.id} className="mt-2 text-haze">{act.name} · {t("รอ", "Waiting for", "စောင့်နေသည်")} {judges.filter(j => !data.submissions?.some(s => s.team_id === act.id && s.judge_id === j.id)).map(j => j.name).join(" · ")}</p>)}
           </div>
           <OnStage team={live} stage={stage} judges={judges} lit={derived.lit} minutes={[event.act_minutes_min, event.act_minutes_max]} />
           {next && <NextBriefing team={next} minutes={[event.act_minutes_min, event.act_minutes_max]} />}
@@ -131,7 +134,7 @@ function Mc() {
         </section>
 
         <section>
-          <h2 className="mb-3 font-display text-xl text-amber">อันดับสด</h2>
+          <h2 className="mb-3 font-display text-xl text-amber">{t("อันดับสด", "Live standings", "လက်ရှိအဆင့်များ")}</h2>
           {rows && criteria && (
             <Leaderboard rows={rows} criteria={criteria} judgeCount={judges.length} liveId={stage.current_team_id} breakdown />
           )}
@@ -139,7 +142,7 @@ function Mc() {
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-dim">
               {criteria.map((c, i) => (
                 <li key={c.id}>
-                  ข้อ{i + 1} {c.name} ({c.max_score})
+                  {t("ข้อ", "No. ", "အမှတ်စဉ် ")}{i + 1} {content(c.name)} ({c.max_score})
                 </li>
               ))}
             </ul>

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Anuphan, Chonburi } from "next/font/google";
+import { Anuphan, Chonburi, Noto_Sans_Myanmar } from "next/font/google";
+import { LanguageProvider } from "@/lib/language";
 import "./globals.css";
+
+const myanmar = Noto_Sans_Myanmar({ variable: "--font-myanmar", subsets: ["myanmar"], weight: "variable", display: "swap" });
 
 const anuphan = Anuphan({ variable: "--font-anuphan", subsets: ["thai", "latin"], weight: ["400", "500", "600", "700"] });
 const chonburi = Chonburi({ variable: "--font-chonburi", subsets: ["thai", "latin"], weight: "400" });
@@ -19,8 +22,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${anuphan.variable} ${chonburi.variable} antialiased`}>
-      <body>{children}</body>
+    <html lang="th" className={`${anuphan.variable} ${chonburi.variable} ${myanmar.variable} antialiased`}>
+      <body><LanguageProvider>{children}</LanguageProvider></body>
     </html>
   );
 }

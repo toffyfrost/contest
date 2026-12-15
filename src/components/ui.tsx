@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { Camera, LoaderCircle, WifiOff } from "lucide-react";
 
@@ -118,6 +119,7 @@ export function PhotoPicker({
   name: string;
   wide?: boolean;
 }) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -142,7 +144,7 @@ export function PhotoPicker({
           )}
         >
           {busy ? <LoaderCircle className="size-6 animate-spin" /> : <Camera className="size-6" />}
-          {value ? "เปลี่ยนรูป" : label}
+          {value ? t("เปลี่ยนรูป", "Change photo", "ဓာတ်ပုံပြောင်းရန်") : label}
         </span>
       </button>
       <input
@@ -172,18 +174,19 @@ export function PhotoPicker({
 
 /* ---------- Judge bulbs: one bulb per judge, lit mint when submitted ---------- */
 export function JudgeBulbs({ judges, lit, size = 14 }: { judges: { id: string; name: string }[]; lit: Set<string>; size?: number }) {
+  const { t } = useLanguage();
   return (
-    <ul className="flex flex-wrap items-center gap-2.5" aria-label="สถานะการส่งคะแนนของกรรมการ">
+    <ul className="flex flex-wrap items-center gap-2.5" aria-label={t("สถานะการส่งคะแนนของกรรมการ", "Judge submission status", "ဒိုင်များ၏ အမှတ်ပေးပို့မှု အခြေအနေ")}>
       {judges.map((j) => {
         const on = lit.has(j.id);
         return (
-          <li key={j.id} title={`${j.name}: ${on ? "ส่งแล้ว" : "ยังไม่ส่ง"}`} className="flex items-center">
+          <li key={j.id} title={`${j.name}: ${on ? t("ส่งแล้ว", "Submitted", "ပို့ပြီး") : t("ยังไม่ส่ง", "Pending", "မပို့ရသေး")}`} className="flex items-center">
             <span
               className={cx("block rounded-full transition-all duration-500", on ? "bg-mint" : "bg-night-3 ring-1 ring-line")}
               style={{ width: size, height: size, boxShadow: on ? "0 0 12px 2px rgb(82 224 168 / 0.55)" : undefined }}
             />
             <span className="sr-only">
-              {j.name} {on ? "ส่งแล้ว" : "ยังไม่ส่ง"}
+              {j.name} {on ? t("ส่งแล้ว", "Submitted", "ပို့ပြီး") : t("ยังไม่ส่ง", "Pending", "မပို့ရသေး")}
             </span>
           </li>
         );
@@ -194,10 +197,11 @@ export function JudgeBulbs({ judges, lit, size = 14 }: { judges: { id: string; n
 
 /* ---------- Misc ---------- */
 export function Offline({ online }: { online: boolean }) {
+  const { t } = useLanguage();
   if (online) return null;
   return (
     <div className="fixed inset-x-3 top-3 z-50 flex items-center gap-2 rounded-xl bg-ember px-4 py-2.5 text-sm font-medium text-night shadow-lg">
-      <WifiOff className="size-4" /> สัญญาณหลุด กำลังเชื่อมต่อใหม่…
+      <WifiOff className="size-4" /> {t("สัญญาณหลุด กำลังเชื่อมต่อใหม่…", "Connection lost. Reconnecting…", "လိုင်းပြတ်သွားသည်။ ပြန်ချိတ်နေသည်…")}
     </div>
   );
 }
@@ -218,12 +222,13 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "error" | 
   );
 }
 
-export function Loading({ label = "กำลังโหลด…" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const { t } = useLanguage();
   return (
     <div className="grid min-h-[60dvh] place-items-center text-haze">
       <div className="flex flex-col items-center gap-3">
         <div className="bulb-string w-24" />
-        <span className="text-sm">{label}</span>
+        <span className="text-sm">{label ?? t("กำลังโหลด…", "Loading…", "ဖွင့်နေသည်…")}</span>
       </div>
     </div>
   );

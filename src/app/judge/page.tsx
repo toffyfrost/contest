@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Lock, Minus, Plus } from "lucide-react";
@@ -30,12 +31,13 @@ export default function JudgePage() {
 }
 
 function Judge() {
+  const { t, content } = useLanguage();
   const params = useSearchParams();
   const { data, error, online, refresh } = useLive(async () => readJson<Me>(await lineFetch("/api/me")), 4000);
 
   if (error) return <main className="mx-auto max-w-xl p-5"><Notice tone="error">{error}</Notice></main>;
-  if (!data) return <Loading label="กำลังเชื่อมต่อ LINE…" />;
-  if (!data.judging) return <Bind initial={params.get("code") ?? ""} onDone={refresh} eventName={data.event.name} />;
+  if (!data) return <Loading label={t("กำลังเชื่อมต่อ LINE…", "Connecting to LINE…", "LINE နှင့် ချိတ်ဆက်နေသည်…")} />;
+  if (!data.judging) return <Bind initial={params.get("code") ?? ""} onDone={refresh} eventName={content(data.event.name)} />;
 
   return (
     <>
@@ -46,6 +48,7 @@ function Judge() {
 }
 
 function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => void; eventName: string }) {
+  const { t } = useLanguage();
   const [code, setCode] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -74,8 +77,8 @@ function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => v
   return (
     <main className="mx-auto grid min-h-dvh max-w-sm content-center px-5">
       <div className="bulb-string mb-8" aria-hidden />
-      <Title>ห้องกรรมการ</Title>
-      <p className="mt-2 text-haze">{eventName} · ใส่รหัสกรรมการ 6 หลักที่ได้รับจากแอดมิน</p>
+      <Title>{t("ห้องกรรมการ", "Judges’ room", "ဒိုင်ခန်း")}</Title>
+      <p className="mt-2 text-haze">{eventName} · {t("ใส่รหัสกรรมการ 6 หลักที่ได้รับจากแอดมิน", "Enter the 6-digit judge code from the admin", "စီမံသူပေးထားသော ဂဏန်း ၆ လုံးပါ ဒိုင်ကုဒ်ကို ထည့်ပါ")}</p>
       <form
         className="mt-6 space-y-3"
         onSubmit={(e) => {
@@ -83,7 +86,7 @@ function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => v
           go();
         }}
       >
-        <Field label="รหัสกรรมการ">
+        <Field label={t("รหัสกรรมการ", "Judge code", "ဒိုင်ကုဒ်")}>
           <Input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -95,7 +98,7 @@ function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => v
         </Field>
         {err && <Notice tone="error">{err}</Notice>}
         <Button tone="primary" size="lg" className="w-full" busy={busy} disabled={code.length < 6}>
-          เข้าห้องกรรมการ
+          {t("เข้าห้องกรรมการ", "Enter judges’ room", "ဒိုင်ခန်းသို့ ဝင်ရန်")}
         </Button>
       </form>
     </main>
@@ -103,6 +106,7 @@ function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => v
 }
 
 function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: () => Promise<void> }) {
+  const { t } = useLanguage();
   const { stage, criteria } = me;
   const team = judging.current;
   const storageKey = JSON.stringify(["contest-draft", judging.judge.id, team?.id, stage.started_at]);
@@ -169,7 +173,7 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
     setConfirm(false);
     setErr(null);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); }
-    catch { setErr("เก็บร่างในเครื่องไม่ได้ กรุณารอให้บันทึกสำเร็จก่อนปิดหน้านี้"); }
+    catch { setErr(t("เก็บร่างในเครื่องไม่ได้ กรุณารอให้บันทึกสำเร็จก่อนปิดหน้านี้", "Cannot save on this device. Wait for the draft to save before closing this page.", "ဤစက်တွင် မသိမ်းနိုင်ပါ။ စာမျက်နှာမပိတ်မီ မူကြမ်းသိမ်းပြီးသည်အထိ စောင့်ပါ။")); }
   }
 
   async function submit() {
@@ -194,13 +198,13 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
   }
 
   return (
-    <main className="mx-auto max-w-xl pb-48">
+    <main className="mx-auto max-w-xl pb-56">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-night/90 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
         <Photo src={judging.judge.photo_url} name={judging.judge.name} size={36} className="rounded-full" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{judging.judge.name}</p>
           <p className="text-[13px] text-dim tabular">
-            ให้คะแนนแล้ว {judging.progress.done}/{judging.progress.total} ทีม
+            {t("ให้คะแนนแล้ว", "Scored", "အမှတ်ပေးပြီး")} {judging.progress.done}/{judging.progress.total} {t("ทีม", "teams", "ဖွဲ့")}
           </p>
         </div>
         <PhaseChip stage={stage} submitted={judging.submitted} />
@@ -210,8 +214,8 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
         <section className="grid min-h-[70dvh] place-items-center px-5 text-center">
           <div>
             <div className="bulb-string mx-auto mb-6 w-40" aria-hidden />
-            <p className="font-display text-2xl text-amber">{stage.phase === "finished" ? "การประกวดจบแล้ว" : "รอทีมขึ้นเวที"}</p>
-            <p className="mt-2 text-haze">{stage.phase === "finished" ? "ขอบคุณกรรมการทุกท่าน" : "เมื่อแอดมินกดเริ่มการแสดง ข้อมูลทีมจะขึ้นที่นี่ทันที"}</p>
+            <p className="font-display text-2xl text-amber">{stage.phase === "finished" ? t("การประกวดจบแล้ว", "The contest has ended", "ပြိုင်ပွဲ ပြီးဆုံးပါပြီ") : t("รอทีมขึ้นเวที", "Waiting for the next act", "အဖွဲ့ စင်ပေါ်တက်ရန် စောင့်နေသည်")}</p>
+            <p className="mt-2 text-haze">{stage.phase === "finished" ? t("ขอบคุณกรรมการทุกท่าน", "Thank you to all our judges", "ဒိုင်လူကြီးအားလုံးကို ကျေးဇူးတင်ပါသည်") : t("เมื่อแอดมินกดเริ่มการแสดง ข้อมูลทีมจะขึ้นที่นี่ทันที", "Team details will appear here when the admin starts the act.", "စီမံသူက ဖျော်ဖြေပွဲကို စတင်သည်နှင့် အဖွဲ့အချက်အလက်များ ဤနေရာတွင် ပေါ်လာပါမည်။")}</p>
           </div>
         </section>
       ) : (
@@ -220,17 +224,17 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
             <div className="flex gap-4">
               <Photo src={team.photo_url} name={team.name} size={88} />
               <div className="min-w-0">
-                <p className="text-sm text-amber tabular">ลำดับที่ {team.perform_order ?? "–"}</p>
+                <p className="text-sm text-amber tabular">{t("ลำดับที่", "Act", "အလှည့်")} {team.perform_order ?? "–"}</p>
                 <h1 className="font-display text-2xl leading-tight text-cream [text-wrap:balance]">{team.name}</h1>
                 <p className="mt-0.5 text-haze">{team.act_title}</p>
               </div>
             </div>
             {(team.act_desc || team.bio) && (
               <details className="mt-3 text-[15px] text-haze">
-                <summary className="cursor-pointer text-sm text-sky">รายละเอียดทีม</summary>
+                <summary className="cursor-pointer text-sm text-sky">{t("รายละเอียดทีม", "Team details", "အဖွဲ့အကြောင်း")}</summary>
                 {team.act_desc && <p className="mt-2">{team.act_desc}</p>}
                 {team.bio && <p className="mt-2 text-dim">{team.bio}</p>}
-                <p className="mt-2 text-dim tabular">สมาชิก {team.member_count} คน{team.department ? ` · ${team.department}` : ""}</p>
+                <p className="mt-2 text-dim tabular">{t(`สมาชิก ${team.member_count} คน`, `Members · ${team.member_count}`, `အဖွဲ့ဝင် ${team.member_count} ဦး`)}{team.department ? ` · ${team.department}` : ""}</p>
               </details>
             )}
           </section>
@@ -245,11 +249,11 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
 
           <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-night/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
             {open && <div role="status" className="mx-auto mb-2 max-w-xl text-sm text-haze">
-              {busy ? "กำลังส่งคะแนน…" : failed ? <button className="min-h-11 text-amber underline" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>บันทึกไม่สำเร็จ · แตะเพื่อลองใหม่</button> : pending ? "กำลังบันทึกร่าง…" : Object.keys(values).length ? "บันทึกร่างแล้ว" : "เลื่อนเพื่อให้คะแนน หรือแตะ 0"}
+              {busy ? t("กำลังส่งคะแนน…", "Submitting scores…", "အမှတ်များ ပို့နေသည်…") : failed ? <button className="min-h-11 text-amber underline" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>{t("บันทึกไม่สำเร็จ · แตะเพื่อลองใหม่", "Save failed · Tap to retry", "မသိမ်းနိုင်ပါ။ ထပ်ကြိုးစားရန် နှိပ်ပါ")}</button> : pending ? t("กำลังบันทึกร่าง…", "Saving draft…", "မူကြမ်း သိမ်းနေသည်…") : Object.keys(values).length ? t("บันทึกร่างแล้ว", "Draft saved", "မူကြမ်း သိမ်းပြီး") : t("เลื่อนเพื่อให้คะแนน หรือแตะ 0", "Slide to score or tap 0", "အမှတ်ပေးရန် ဆွဲရွှေ့ပါ သို့မဟုတ် 0 ကိုနှိပ်ပါ")}
             </div>}
             <div className="mx-auto flex max-w-xl items-center gap-4">
               <div className="shrink-0">
-                <p className="text-[13px] text-dim">รวม</p>
+                <p className="text-[13px] text-dim">{t("รวม", "Total", "စုစုပေါင်း")}</p>
                 <p className="font-display text-3xl leading-none text-amber tabular">
                   {total}
                   <span className="text-base text-dim">/{max}</span>
@@ -257,14 +261,14 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
               </div>
               {judging.submitted ? (
                 <p className="flex flex-1 items-center justify-end gap-2 text-mint">
-                  <Lock className="size-4" /> ส่งคะแนนแล้ว
+                  <Lock className="size-4" /> {t("ส่งคะแนนแล้ว", "Scores submitted", "အမှတ်များ ပို့ပြီး")}
                 </p>
               ) : open ? (
-                <Button tone={confirm ? "live" : "primary"} size="lg" className="flex-1" busy={busy} disabled={!complete} onClick={submit}>
-                  {!complete ? "ให้คะแนนให้ครบทุกข้อ" : confirm ? `ยืนยันส่ง ${total} คะแนน` : "ส่งคะแนน"}
+                <Button tone={confirm ? "live" : "primary"} size="lg" className="min-h-14 h-auto flex-1 py-2 text-center" busy={busy} disabled={!complete} onClick={submit}>
+                  {!complete ? t("ให้คะแนนให้ครบทุกข้อ", "Score every criterion", "အားလုံးကို အမှတ်ပေးပါ") : confirm ? t(`ยืนยันส่ง ${total} คะแนน`, `Submit ${total} points?`, `${total} မှတ် ပို့မလား`) : t("ส่งคะแนน", "Submit scores", "အမှတ်ပို့ရန်")}
                 </Button>
               ) : (
-                <p className="flex-1 text-right text-haze">ปิดรับคะแนนทีมนี้แล้ว</p>
+                <p className="flex-1 text-right text-haze">{t("ปิดรับคะแนนทีมนี้แล้ว", "Scoring closed for this team", "ဤအဖွဲ့အတွက် အမှတ်ပေးချိန် ပြီးပါပြီ")}</p>
               )}
             </div>
           </div>
@@ -275,20 +279,22 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
 }
 
 function PhaseChip({ stage, submitted }: { stage: StageState; submitted: boolean }) {
+  const { t } = useLanguage();
   const [text, cls] =
     submitted && stage.phase === "scoring"
-      ? ["ส่งแล้ว", "bg-mint/15 text-mint"]
+      ? [t("ส่งแล้ว", "Submitted", "ပို့ပြီး"), "bg-mint/15 text-mint"]
       : stage.phase === "scoring"
-        ? ["เปิดให้คะแนน", "bg-amber text-night"]
+        ? [t("เปิดให้คะแนน", "Scoring open", "အမှတ်ပေးနိုင်ပြီ"), "bg-amber text-night"]
         : stage.phase === "closed"
-          ? ["ปิดรับคะแนน", "bg-night-3 text-haze"]
+          ? [t("ปิดรับคะแนน", "Scoring closed", "အမှတ်ပေးချိန်ပြီး"), "bg-night-3 text-haze"]
           : stage.phase === "finished"
-            ? ["จบการประกวด", "bg-night-3 text-haze"]
-            : ["รอเริ่ม", "bg-night-3 text-haze"];
+            ? [t("จบการประกวด", "Contest ended", "ပြိုင်ပွဲပြီးပြီ"), "bg-night-3 text-haze"]
+            : [t("รอเริ่ม", "Waiting to start", "စတင်ရန် စောင့်နေသည်"), "bg-night-3 text-haze"];
   return <span className={cx("shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold", cls)}>{text}</span>;
 }
 
 function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value: number | undefined; onChange: (v: number) => void; disabled: boolean; index: number }) {
+  const { t, content } = useLanguage();
   const set = value !== undefined;
   const v = value ?? 0;
   const pct = (v / c.max_score) * 100;
@@ -298,12 +304,12 @@ function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value
         <div className="min-w-0">
           <p className="font-semibold leading-snug">
             <span className="mr-1.5 text-dim tabular">{index}.</span>
-            {c.name}
+            {content(c.name)}
           </p>
           {c.description && (
             <details className="mt-1">
-              <summary className="cursor-pointer text-[13px] text-sky">เกณฑ์พิจารณา</summary>
-              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-haze">{c.description}</p>
+              <summary className="cursor-pointer text-[13px] text-sky">{t("เกณฑ์พิจารณา", "Scoring guidelines", "အမှတ်ပေးစံနှုန်းများ")}</summary>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-haze">{content(c.description)}</p>
             </details>
           )}
         </div>
@@ -318,7 +324,7 @@ function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value
           disabled={disabled || (set && v <= 0)}
           onClick={() => onChange(set ? v - 1 : 0)}
           className="grid size-12 shrink-0 place-items-center rounded-xl bg-night-3 transition active:scale-95 disabled:opacity-35"
-          aria-label={`${set ? "ลดคะแนน" : "ให้ศูนย์คะแนน"} ${c.name}`}
+          aria-label={`${set ? t("ลดคะแนน", "Decrease score for", "အမှတ်လျှော့ရန်") : t("ให้ศูนย์คะแนน", "Give zero for", "သုညပေးရန်")} ${content(c.name)}`}
         >
           {set ? <Minus className="size-5" /> : "0"}
         </button>
@@ -330,7 +336,7 @@ function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value
           value={v}
           disabled={disabled}
           onChange={(e) => onChange(Number(e.target.value))}
-          aria-label={c.name}
+          aria-label={content(c.name)}
           className="score-range min-w-0 h-12 flex-1"
           style={{ "--pct": `${pct}%` } as React.CSSProperties}
         />
@@ -339,7 +345,7 @@ function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value
           disabled={disabled || v >= c.max_score}
           onClick={() => onChange(set ? v + 1 : c.max_score)}
           className="grid size-12 shrink-0 place-items-center rounded-xl bg-night-3 transition active:scale-95 disabled:opacity-35"
-          aria-label={`เพิ่มคะแนน ${c.name}`}
+          aria-label={`${t("เพิ่มคะแนน", "Increase score for", "အမှတ်တိုးရန်")} ${content(c.name)}`}
         >
           <Plus className="size-5" />
         </button>

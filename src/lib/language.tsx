@@ -1,0 +1,64 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { Globe2 } from "lucide-react";
+import { formatDate, languageOf, translateContent, type Language } from "./translations";
+
+const choices = [["th", "ไทย"], ["my", "မြန်မာ"], ["en", "English"]] as const;
+const key = "contest-language";
+const changed = "contest-language-change";
+let memory: Language | undefined;
+
+function current(): Language {
+  if (memory) return memory;
+  try {
+    const saved = languageOf(localStorage.getItem(key));
+    if (saved) return saved;
+  } catch { /* In private WebViews keep the preference for this session. */ }
+  return languageOf(navigator.language) ?? "th";
+}
+
+function subscribe(listener: () => void) {
+  function storage(e: StorageEvent) {
+    if (e.key === key) { memory = undefined; listener(); }
+  }
+  window.addEventListener("storage", storage);
+  window.addEventListener(changed, listener);
+  return () => {
+    window.removeEventListener("storage", storage);
+    window.removeEventListener(changed, listener);
+  };
+}
+
+function select(lang: Language) {
+  memory = lang;
+  try { localStorage.setItem(key, lang); } catch {}
+  window.dispatchEvent(new Event(changed));
+}
+
+const Locale = createContext<Language>("th");
+export function useLanguage() {
+  const lang = useContext(Locale);
+  return useMemo(() => ({
+    lang,
+    t: (th: string, en: string, my: string) => ({ th, en, my })[lang],
+    date: (iso?: string | null) => formatDate(iso, lang),
+    content: (value?: string | null) => translateContent(value, lang),
+  }), [lang]);
+}
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const lang = useSyncExternalStore(subscribe, current, () => "th" as Language);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = translateContent("ชิงช้าสวรรค์คอนเทสต์", lang);
+  }, [lang]);
+  return <Locale.Provider value={lang}>
+    <nav className="language-picker" aria-label={{ th: "เลือกภาษา", my: "ဘာသာစကား ရွေးပါ", en: "Choose language" }[lang]}>
+      <Globe2 size={18} aria-hidden />
+      {choices.map(([code, label]) => <button type="button" key={code} lang={code}
+        aria-pressed={lang === code} onClick={() => select(code)}>{label}</button>)}
+    </nav>
+    {children}
+  </Locale.Provider>;
+}

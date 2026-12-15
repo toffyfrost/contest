@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/language";
 import { cx } from "./ui";
 
 export interface WheelSeat {
@@ -12,6 +13,7 @@ export interface WheelSeat {
  * stage is carried to the top and lit amber; finished acts glow mint.
  */
 export function FerrisWheel({ seats, onPick, size = 320 }: { seats: WheelSeat[]; onPick?: (id: string) => void; size?: number }) {
+  const { t } = useLanguage();
   const n = Math.max(seats.length, 1);
   const R = 120;
   const liveIdx = Math.max(0, seats.findIndex((s) => s.state === "live" || s.state === "next"));
@@ -19,7 +21,7 @@ export function FerrisWheel({ seats, onPick, size = 320 }: { seats: WheelSeat[];
   const rim = Array.from({ length: 48 }, (_, i) => (i / 48) * Math.PI * 2);
 
   return (
-    <svg viewBox="-170 -160 340 330" width={size} height={size * (330 / 340)} role="img" aria-label="ลำดับการแสดง" className="max-w-full">
+    <svg viewBox="-170 -160 340 330" width={size} height={size * (330 / 340)} role="img" aria-label={t("ลำดับการแสดง", "Performance order", "ဖျော်ဖြေမည့်အစဉ်")} className="max-w-full">
       {/* legs */}
       <path d="M0 0 L-70 160 M0 0 L70 160 M-92 160 H92" stroke="var(--color-line)" strokeWidth="6" strokeLinecap="round" fill="none" />
       <g style={{ transform: `rotate(${rot}deg)`, transition: "transform 1.4s var(--ease-out-expo)" }}>

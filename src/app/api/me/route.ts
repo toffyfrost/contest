@@ -1,3 +1,4 @@
+import { normalizeDigits } from "@/lib/translations";
 import { lineUser, touchMember } from "@/lib/auth";
 import { insert, one, pulse, saveJudgeScores, select, update } from "@/lib/db";
 import { fail, getCriteria, getEvent, getStage, json, publicJudge, publicTeam } from "@/lib/contest";
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
       member_count: Math.round(Number(body.member_count) || 0),
       members: s("members", 1000),
       lead_name: s("lead_name", 80),
-      lead_phone: s("lead_phone", 20),
+      lead_phone: normalizeDigits(s("lead_phone", 20)),
       lead_line: s("lead_line", 60),
       department: s("department", 80),
     };

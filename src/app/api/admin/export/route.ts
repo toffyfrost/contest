@@ -1,3 +1,4 @@
+import { languageOf, translateContent } from "@/lib/translations";
 import { isAdmin } from "@/lib/auth";
 import { select } from "@/lib/db";
 import { board, getJudges } from "@/lib/contest";
@@ -5,7 +6,7 @@ import type { Score, Submission } from "@/lib/types";
 
 const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-export async function GET() {
+export async function GET(req: Request) {
   if (!(await isAdmin())) return new Response("unauthorized", { status: 401 });
   const [{ rows, criteria }, judges, scores, subs] = await Promise.all([
     board(),
@@ -14,9 +15,11 @@ export async function GET() {
     select<Submission>("submissions"),
   ]);
 
+  const lang = languageOf(new URL(req.url).searchParams.get("lang")) ?? "th";
+  const t = (th: string, en: string, my: string) => ({ th, en, my })[lang];
   const lines: string[][] = [];
-  lines.push(["สรุปผล (คะแนนเฉลี่ยกรรมการ)"]);
-  lines.push(["อันดับ", "ทีม", ...criteria.map((c) => `${c.name} (${c.max_score})`), "คะแนนรวม", "กรรมการที่ส่งแล้ว"]);
+  lines.push([t("สรุปผล (คะแนนเฉลี่ยกรรมการ)", "Results (judges’ average)", "ရလဒ် (ဒိုင်များ၏ ပျမ်းမျှအမှတ်)")]);
+  lines.push([t("อันดับ", "Rank", "အဆင့်"), t("ทีม", "Team", "အဖွဲ့"), ...criteria.map((c) => `${translateContent(c.name, lang)} (${c.max_score})`), t("คะแนนรวม", "Total score", "စုစုပေါင်းအမှတ်"), t("กรรมการที่ส่งแล้ว", "Judges submitted", "အမှတ်ပေးပြီးသော ဒိုင်များ")]);
   for (const r of rows) {
     lines.push([
       String(r.rank ?? "-"),
@@ -27,8 +30,8 @@ export async function GET() {
     ]);
   }
   lines.push([]);
-  lines.push(["คะแนนรายกรรมการ"]);
-  lines.push(["ทีม", "กรรมการ", ...criteria.map((c) => c.name), "รวม", "ส่งเมื่อ"]);
+  lines.push([t("คะแนนรายกรรมการ", "Scores by judge", "ဒိုင်တစ်ဦးချင်းစီ၏ အမှတ်များ")]);
+  lines.push([t("ทีม", "Team", "အဖွဲ့"), t("กรรมการ", "Judge", "ဒိုင်"), ...criteria.map((c) => translateContent(c.name, lang)), t("รวม", "Total", "စုစုပေါင်း"), t("ส่งเมื่อ", "Submitted at", "ပေးပို့ချိန်")]);
   for (const r of rows) {
     for (const j of judges) {
       const sub = subs.find((s) => s.team_id === r.team.id && s.judge_id === j.id);
@@ -38,7 +41,7 @@ export async function GET() {
         j.name,
         ...vals.map((v) => (v === undefined ? "" : String(v))),
         String(vals.reduce<number>((a, b) => a + Number(b ?? 0), 0)),
-        sub ? new Date(sub.submitted_at).toLocaleString("th-TH") : "ยังไม่ส่ง",
+        sub ? new Date(sub.submitted_at).toLocaleString({th:"th-TH",en:"en-GB",my:"my-MM"}[lang], {timeZone:"Asia/Bangkok"}) : t("ยังไม่ส่ง", "Not submitted", "မပို့ရသေးပါ"),
       ]);
     }
   }
