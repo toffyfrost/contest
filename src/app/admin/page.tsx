@@ -2,7 +2,7 @@
 import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { LogOut } from "lucide-react";
-import { lineFetch, postJson, readJson, useLive } from "@/lib/client";
+import { LineLoginRequired, restartLineLogin, lineFetch, postJson, readJson, useLive } from "@/lib/client";
 import type { Criterion, EventInfo, Judge, Member, RankRow, StageState, Submission, Team } from "@/lib/types";
 import { Button, Field, Input, Loading, Notice, Offline, Title, cx } from "@/components/ui";
 import { StageTab } from "./stage-tab";
@@ -149,6 +149,30 @@ function Login({ onDone }: { onDone: () => void }) {
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [lineBusy, setLineBusy] = useState(false);
+
+  async function signInWithLine() {
+    setLineBusy(true);
+    setErr(null);
+    try {
+      await readJson(await lineFetch("/api/admin/line", { method: "POST" }));
+      setLineBusy(false);
+      onDone();
+    } catch (error) {
+      if (error instanceof LineLoginRequired) {
+        try {
+          await restartLineLogin();
+          return;
+        } catch {
+          setErr(tr("เปิดหน้าล็อกอิน LINE ไม่สำเร็จ", "Could not open LINE sign-in.", "LINE အကောင့်ဝင်ရန် ဖွင့်၍မရပါ။"));
+        }
+      } else {
+        setErr(error instanceof Error ? error.message : String(error));
+      }
+    }
+    setLineBusy(false);
+  }
+
   return (
     <main className="mx-auto grid min-h-dvh max-w-sm content-center px-5">
       <div className="bulb-string mb-8" aria-hidden />
@@ -178,6 +202,11 @@ function Login({ onDone }: { onDone: () => void }) {
           {tr("เข้าสู่ระบบ", "Sign in", "ဝင်ရန်")}
         </Button>
       </form>
+      {process.env.NEXT_PUBLIC_LIFF_ID && (
+        <Button className="mt-3 w-full" busy={lineBusy} disabled={busy} onClick={signInWithLine}>
+          {tr("เข้าสู่ระบบด้วย LINE", "Sign in with LINE", "LINE ဖြင့် အကောင့်ဝင်ရန်")}
+        </Button>
+      )}
     </main>
   );
 }

@@ -5,7 +5,8 @@ import { useLanguage } from "@/lib/language";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Clock3, XCircle } from "lucide-react";
-import { closeLiff, lineFetch, postJson, readJson, uploadPhoto } from "@/lib/client";
+import { LineLoginNotice } from "@/components/line-login-notice";
+import { LineLoginRequired, closeLiff, lineFetch, postJson, readJson, uploadPhoto } from "@/lib/client";
 import type { Criterion, EventInfo, StageState, Team } from "@/lib/types";
 import { Button, Field, Input, Loading, Notice, PhotoPicker, Textarea, Title } from "@/components/ui";
 
@@ -43,7 +44,7 @@ export default function RegisterPage() {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [loadErr, setLoadErr] = useState<Error | null>(null);
 
   async function load() {
     try {
@@ -58,7 +59,7 @@ export default function RegisterPage() {
         });
       } else setForm((f) => ({ ...f, lead_name: f.lead_name || d.user.name }));
     } catch (e) {
-      setLoadErr((e as Error).message);
+      setLoadErr(e instanceof Error ? e : new Error(String(e)));
     }
   }
   useEffect(() => {
@@ -67,7 +68,8 @@ export default function RegisterPage() {
     load();
   }, []);
 
-  if (loadErr) return <main className="mx-auto max-w-xl p-5"><Notice tone="error">{loadErr}</Notice></main>;
+  if (loadErr instanceof LineLoginRequired) return <LineLoginNotice />;
+  if (loadErr) return <main className="mx-auto max-w-xl p-5"><Notice tone="error">{loadErr.message}</Notice></main>;
   if (!me) return <Loading label={t("กำลังเชื่อมต่อ LINE…", "Connecting to LINE…", "LINE သို့ ချိတ်ဆက်နေသည်…")} />;
 
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setForm((f) => ({ ...f, [k]: v }));

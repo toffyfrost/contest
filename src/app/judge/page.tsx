@@ -1,5 +1,6 @@
 "use client";
 import { performanceDisplay } from "@/lib/performance-display";
+import { LineLoginNotice } from "@/components/line-login-notice";
 import { useLanguage } from "@/lib/language";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -34,8 +35,9 @@ export default function JudgePage() {
 function Judge() {
   const { t, content } = useLanguage();
   const params = useSearchParams();
-  const { data, error, online, refresh } = useLive(async () => readJson<Me>(await lineFetch("/api/me")), 4000);
+  const { data, error, online, loginRequired, refresh } = useLive(async () => readJson<Me>(await lineFetch("/api/me")), 4000);
 
+  if (loginRequired) return <LineLoginNotice />;
   if (error) return <main className="mx-auto max-w-xl p-5"><Notice tone="error">{error}</Notice></main>;
   if (!data) return <Loading label={t("กำลังเชื่อมต่อ LINE…", "Connecting to LINE…", "LINE နှင့် ချိတ်ဆက်နေသည်…")} />;
   if (!data.judging) return <Bind initial={params.get("code") ?? ""} onDone={refresh} eventName={content(data.event.name)} />;

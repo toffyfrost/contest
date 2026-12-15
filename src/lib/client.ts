@@ -7,29 +7,84 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /* ---------------- LINE LIFF ---------------- */
 const LIFF_ID = process.env.NEXT_PUBLIC_LIFF_ID;
-let liffReady: Promise<{ token: string | null; mock: string | null }> | null = null;
+type Liff = (typeof import("@line/liff"))["default"];
+let liffReady: Promise<Liff> | undefined;
+let navigating = false;
+const attemptedKey = "contest-line-login-attempted";
 
-/** Initialises LIFF once. Without a LIFF id (local dev) it falls back to a mock user. */
-export function initLine() {
-  if (liffReady) return liffReady;
-  liffReady = (async () => {
-    if (!LIFF_ID) {
-      let mock = localStorage.getItem("mock-user");
-      if (!mock) {
-        mock = Math.random().toString(36).slice(2, 7);
-        localStorage.setItem("mock-user", mock);
-      }
-      return { token: null, mock };
+function allowAutoLogin() {
+  try {
+    if (sessionStorage.getItem(attemptedKey)) return false;
+    sessionStorage.setItem(attemptedKey, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function initializeLiff(id: string) {
+  return liffReady ??= import("@line/liff").then(async ({ default: liff }) => {
+    await liff.init({ liffId: id });
+    return liff;
+  }).catch(error => {
+    liffReady = undefined;
+    throw error;
+  });
+}
+
+function returnUrl() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("state") && url.pathname !== "/judge") url.searchParams.delete("code");
+  for (const param of ["state", "liff.state", "liff.referrer", "error", "error_description"]) {
+    url.searchParams.delete(param);
+  }
+  return url;
+}
+
+export async function restartLineLogin() {
+  if (!LIFF_ID || navigating) return;
+  const url = returnUrl();
+  const liff = await initializeLiff(LIFF_ID);
+  navigating = true;
+  try {
+    if (liff.isInClient()) {
+      const destination = new URL("/" + LIFF_ID + url.pathname + url.search, "https://liff.line.me");
+      window.location.assign(destination);
+    } else {
+      if (liff.isLoggedIn()) liff.logout();
+      liff.login({ redirectUri: url.href });
     }
-    const liff = (await import("@line/liff")).default;
-    await liff.init({ liffId: LIFF_ID });
-    if (!liff.isLoggedIn()) {
-      liff.login({ redirectUri: window.location.href });
-      await new Promise(() => {}); // page is navigating away
+  } catch (error) {
+    navigating = false;
+    throw error;
+  }
+}
+
+export class LineLoginRequired extends Error {
+  constructor() { super(message("กรุณาเข้าสู่ระบบผ่าน LINE")); }
+}
+
+export async function initLine() {
+  if (!LIFF_ID) {
+    let mock = localStorage.getItem("mock-user");
+    if (!mock) {
+      mock = Math.random().toString(36).slice(2, 7);
+      localStorage.setItem("mock-user", mock);
     }
-    return { token: liff.getIDToken(), mock: null };
-  })();
-  return liffReady;
+    return { token: null, mock };
+  }
+  const liff = await initializeLiff(LIFF_ID).catch(() => { throw new LineLoginRequired(); });
+  if (!liff.isLoggedIn() && !liff.isInClient() && !new URLSearchParams(window.location.search).has("error")) {
+    if (!navigating) {
+      if (!allowAutoLogin()) throw new LineLoginRequired();
+      await restartLineLogin();
+    }
+    await new Promise<never>(() => {});
+  }
+  const token = liff.getIDToken();
+  if (!token) throw new LineLoginRequired();
+  try { sessionStorage.removeItem(attemptedKey); } catch {}
+  return { token, mock: null };
 }
 
 export async function lineFetch(url: string, init: RequestInit = {}) {
@@ -37,7 +92,9 @@ export async function lineFetch(url: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   if (token) headers.set("authorization", `Bearer ${token}`);
   if (mock) headers.set("x-mock-user", mock);
-  return fetch(url, { ...init, headers, cache: "no-store" });
+  const response = await fetch(url, { ...init, headers, cache: "no-store" });
+  if (response.status === 401 && url !== "/api/admin/login") throw new LineLoginRequired();
+  return response;
 }
 
 export async function closeLiff() {
@@ -80,6 +137,7 @@ function browserSupabase() {
 export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loginRequired, setLoginRequired] = useState(false);
   const [online, setOnline] = useState(true);
   const loadRef = useRef(load);
   useEffect(() => {
@@ -92,11 +150,13 @@ export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
     try {
       const next = await loadRef.current();
       if (request !== sequence.current) return;
+      setLoginRequired(false);
       setData(next);
       setError(null);
       setOnline(true);
     } catch (e) {
       if (request !== sequence.current) return;
+      setLoginRequired(e instanceof LineLoginRequired);
       const msg = (e as Error).message;
       if (/fetch|network|เชื่อมต่อ/i.test(msg)) setOnline(false);
       else setError(msg);
@@ -104,7 +164,7 @@ export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
   }, []);
 
   useEffect(() => {
-    refresh();
+    queueMicrotask(refresh);
     const client = browserSupabase();
     const channel = client
       ?.channel("stage")
@@ -120,7 +180,7 @@ export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
     };
   }, [refresh, pollMs]);
 
-  return { data, error, online, refresh, setData };
+  return { data, error, online, loginRequired, refresh, setData };
 }
 
 /* ---------------- Image upload ---------------- */
