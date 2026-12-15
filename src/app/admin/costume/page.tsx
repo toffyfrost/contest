@@ -74,7 +74,7 @@ function Management({data,act,pending}:{data:Data;act:Act;pending:boolean}) {
   const finalistSet = new Set(finalists.map(x=>x.contestant_id));
   return <>
     {data.mcUrl && <Link href={data.mcUrl} className="costume-glass inline-flex min-h-11 items-center px-4 text-amber">{t("เปิดหน้าพิธีกร","Open MC screen","အစီအစဉ်တင်ဆက်သူ စာမျက်နှာဖွင့်ရန်")}</Link>}
-    <section className="space-y-4 rounded-xl bg-night-2 p-4">
+    <section className="costume-glass space-y-4 p-4">
       <h2 className="font-semibold">{t("ผู้ประกวด","Contestants","ပြိုင်ပွဲဝင်များ")}</h2>
       {setup && <Button onClick={()=>setEditing({...blank,bib:Math.max(0,...contestants.map(c=>c.bib))+1})}>{t("เพิ่มผู้ประกวด","Add contestant","ပြိုင်ပွဲဝင် ထည့်ရန်")}</Button>}
       {editing && setup && <ContestantForm key={editing.id} draft={editing} act={act} pending={pending} onClose={()=>setEditing(null)} />}
@@ -118,7 +118,7 @@ function ContestantForm({draft,act,pending,onClose}:{draft:Contestant;act:Act;pe
   const {t} = useLanguage();
   const [value,setValue] = useState(draft);
   const [uploading,setUploading] = useState(false);
-  return <form className="costume-glass p-4 space-y-3" onSubmit={async e=>{
+  return <form className="space-y-3" onSubmit={async e=>{
     e.preventDefault();
     const contestant = {...value, id:value.id || undefined};
     if (await act({action:"contestant",contestant})) onClose();
@@ -151,7 +151,7 @@ function Setup({data,act,pending}:{data:Data;act:Act;pending:boolean}) {
     {name:t("การแต่งกายและรายละเอียด","Styling and detail","ဝတ်စားဆင်ယင်မှုနှင့် အသေးစိတ်"),max_score:25,sort:3},
     {name:t("การนำเสนอบนเวที","Stage presentation","စင်မြင့်တင်ဆက်မှု"),max_score:15,sort:4},
   ];
-  return <section className="grid gap-6 rounded-xl bg-night-2 p-4 sm:grid-cols-2">
+  return <section className="grid gap-4 sm:grid-cols-2">
     <form className="costume-glass p-4 space-y-3" onSubmit={e=>{e.preventDefault();void act({action:"criteria",criteria:criteria.map((c,i)=>({...c,sort:i+1}))});}}>
       <h2 className="font-semibold">{t("เกณฑ์ตัดสิน","Judging criteria","အကဲဖြတ်စံနှုန်းများ")}</h2>
       <Button type="button" onClick={()=>setCriteria(sample)}>{t("ใช้เกณฑ์ตัวอย่าง 100 คะแนน","Use sample criteria (100 points)","နမူနာစံနှုန်း (၁၀၀ မှတ်) အသုံးပြုရန်")}</Button>
