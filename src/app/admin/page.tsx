@@ -19,6 +19,7 @@ export interface AdminData {
   stage: StageState;
   rows: RankRow[];
   submissions: Submission[];
+  history?: import("@/lib/types").ResultAudit[];
   usingSupabase: boolean;
   members: Member[];
 }

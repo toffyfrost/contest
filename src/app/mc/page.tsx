@@ -110,13 +110,19 @@ function Mc() {
         <span className="text-right text-sm text-haze tabular">
           {derived.done.size}/{lineup.length} ทีม
           <br />
-          <span className={event.show_board ? "text-mint" : "text-dim"}>{event.show_board ? "ผู้ชมเห็นคะแนน" : "ผู้ชมยังไม่เห็นคะแนน"}</span>
+          <span className={event.show_board ? "text-mint" : "text-dim"}>{["ยังไม่ประกาศ","ประกาศอันดับ 3","ประกาศถึงอันดับ 2","ประกาศครบ 3 รางวัล","เปิดตารางทั้งหมด"][stage.reveal_step ?? 0]}</span>
         </span>
       </header>
       <div className="bulb-string -mx-4 mb-5 sm:-mx-6" aria-hidden />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="space-y-4">
+          <div className="rounded-2xl bg-night-2 p-4">
+            <h2 className="font-display text-xl text-amber">{stage.result_status === "certified" ? "ผลรับรองแล้ว" : "ผลชั่วคราว"}</h2>
+            <p className="mt-1 text-lg">คิวถัดไป · {next?.name ?? "ไม่มีคิวถัดไป"}</p>
+            {lineup.filter(t => !derived.done.has(t.id) && (t.id === live?.id || data.submissions?.some(s => s.team_id === t.id))).map(t =>
+              <p key={t.id} className="mt-2 text-haze">{t.name} · รอ {judges.filter(j => !data.submissions?.some(s => s.team_id === t.id && s.judge_id === j.id)).map(j => j.name).join(" · ")}</p>)}
+          </div>
           <OnStage team={live} stage={stage} judges={judges} lit={derived.lit} minutes={[event.act_minutes_min, event.act_minutes_max]} />
           {next && <NextBriefing team={next} minutes={[event.act_minutes_min, event.act_minutes_max]} />}
           <div className="hidden justify-center lg:flex">

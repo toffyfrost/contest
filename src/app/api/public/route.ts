@@ -1,3 +1,4 @@
+import { visibleRows } from "@/lib/results";
 import { select } from "@/lib/db";
 import { board, fail, getCriteria, getEvent, getJudges, getLineup, getStage, json, publicJudge, publicTeam } from "@/lib/contest";
 import type { Submission } from "@/lib/types";
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   const mc = Boolean(k) && k === mc_key;
   if (k && !mc) return fail("ลิงก์พิธีกรไม่ถูกต้อง", 403);
 
+  publicEvent.show_board = stage.result_status === "certified" && Boolean(stage.reveal_step);
   const base = {
     event: publicEvent,
     stage,
@@ -22,9 +24,11 @@ export async function GET(req: Request) {
     criteria,
     mc,
   };
-  if (!mc && !event.show_board) return json({ ...base, rows: null, submissions: null });
+  if (!mc && !publicEvent.show_board) return json({ ...base, rows: null, submissions: null });
 
   const b = await board();
   const subs = mc ? await select<Submission>("submissions") : null;
-  return json({ ...base, rows: b.rows, submissions: subs?.map(({ team_id, judge_id }) => ({ team_id, judge_id })) ?? null });
+  const step = Math.min(stage.reveal_step ?? 0, b.step);
+  const rows = mc ? b.rows : visibleRows(b.rows, step);
+  return json({ ...base, rows, submissions: subs?.map(({ team_id, judge_id }) => ({ team_id, judge_id })) ?? null });
 }

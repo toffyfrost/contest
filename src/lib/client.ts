@@ -78,12 +78,17 @@ export function useLive<T>(load: () => Promise<T>, pollMs = 5000) {
     loadRef.current = load;
   });
 
+  const sequence = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++sequence.current;
     try {
-      setData(await loadRef.current());
+      const next = await loadRef.current();
+      if (request !== sequence.current) return;
+      setData(next);
       setError(null);
       setOnline(true);
     } catch (e) {
+      if (request !== sequence.current) return;
       const msg = (e as Error).message;
       if (/fetch|network|เชื่อมต่อ/i.test(msg)) setOnline(false);
       else setError(msg);

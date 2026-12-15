@@ -40,7 +40,7 @@ function Judge() {
   return (
     <>
       <Offline online={online} />
-      <Sheet me={data} judging={data.judging} refresh={refresh} />
+      <Sheet key={JSON.stringify([data.judging.judge.id, data.stage.current_team_id, data.stage.started_at, data.judging.submitted])} me={data} judging={data.judging} refresh={refresh} />
     </>
   );
 }
@@ -105,53 +105,96 @@ function Bind({ initial, onDone, eventName }: { initial: string; onDone: () => v
 function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: () => Promise<void> }) {
   const { stage, criteria } = me;
   const team = judging.current;
-  const [values, setValues] = useState<Record<string, number>>(judging.values);
-  const [teamId, setTeamId] = useState(team?.id);
+  const storageKey = JSON.stringify(["contest-draft", judging.judge.id, team?.id, stage.started_at]);
+  const [pending, setPending] = useState(() => {
+    if (judging.submitted || !team) return null;
+    try {
+      const draft = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      if (!draft || typeof draft !== "object" || Array.isArray(draft)) return null;
+      return Object.fromEntries(criteria.flatMap(c => {
+        const v = draft[c.id];
+        return Number.isInteger(v) && v >= 0 && v <= c.max_score ? [[c.id, Number(v)]] : [];
+      })) as Record<string, number>;
+    } catch { return null; }
+  });
+  const [values, setValues] = useState<Record<string, number>>({ ...judging.values, ...pending });
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const queue = useRef(Promise.resolve());
+  const submitting = useRef(false);
 
-  // new team on stage → reset the sheet to what the server has
-  if (team?.id !== teamId) {
-    setTeamId(team?.id);
-    setValues(judging.values);
-    setConfirm(false);
-    setErr(null);
-  }
-
-  const open = stage.phase === "scoring" && team && !judging.submitted;
+  const open = stage.phase === "scoring" && !judging.submitted && team;
   const total = criteria.reduce((a, c) => a + (values[c.id] ?? 0), 0);
   const max = criteria.reduce((a, c) => a + c.max_score, 0);
-  const complete = criteria.every((c) => values[c.id] !== undefined);
+  const complete = criteria.length > 0 && criteria.every((c) => values[c.id] !== undefined);
+
+  useEffect(() => {
+    if (judging.submitted) {
+      try { localStorage.removeItem(storageKey); } catch {}
+    }
+    if (!open || !pending || busy) return;
+    let active = true;
+    const again = () => setRetry(n => n + 1);
+    window.addEventListener("online", again);
+    const timer = setTimeout(() => {
+      queue.current = queue.current.then(async () => {
+        if (!active || submitting.current) return;
+        try {
+          await postJson("/api/me", { action: "score", teamId: open.id, values: pending, submit: false }, true);
+          if (!active) return;
+          setPending(null);
+          setFailed(false);
+          try { localStorage.removeItem(storageKey); } catch {}
+        } catch {
+          if (active) setFailed(true);
+        }
+      });
+    }, 550);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener("online", again);
+    };
+  }, [busy, judging.submitted, open, pending, retry, storageKey]);
 
   function setValue(c: Criterion, v: number) {
+    if (submitting.current) return;
     const next = { ...values, [c.id]: Math.max(0, Math.min(c.max_score, Math.round(v))) };
     setValues(next);
+    setPending(next);
+    setFailed(false);
     setConfirm(false);
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      postJson("/api/me", { action: "score", teamId: team!.id, values: next, submit: false }, true).catch(() => {});
-    }, 600);
+    setErr(null);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+    catch { setErr("เก็บร่างในเครื่องไม่ได้ กรุณารอให้บันทึกสำเร็จก่อนปิดหน้านี้"); }
   }
 
   async function submit() {
     if (!confirm) return setConfirm(true);
+    if (submitting.current || !open || !complete) return;
+    submitting.current = true;
     setBusy(true);
     setErr(null);
     try {
-      await postJson("/api/me", { action: "score", teamId: team!.id, values, submit: true }, true);
+      await postJson("/api/me", { action: "score", teamId: open.id, values, submit: true }, true);
+      setPending(null);
+      try { localStorage.removeItem(storageKey); } catch {}
       await refresh();
     } catch (x) {
       setErr((x as Error).message);
       setConfirm(false);
+      await refresh();
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
 
   return (
-    <main className="mx-auto max-w-xl pb-36">
+    <main className="mx-auto max-w-xl pb-48">
       <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-night/90 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
         <Photo src={judging.judge.photo_url} name={judging.judge.name} size={36} className="rounded-full" />
         <div className="min-w-0 flex-1">
@@ -194,13 +237,16 @@ function Sheet({ me, judging, refresh }: { me: Me; judging: Judging; refresh: ()
 
           <ol className="mt-6 space-y-3 px-5">
             {criteria.map((c, i) => (
-              <ScoreRow key={c.id} index={i + 1} c={c} value={values[c.id]} disabled={!open} onChange={(v) => setValue(c, v)} />
+              <ScoreRow key={c.id} index={i + 1} c={c} value={values[c.id]} disabled={!open || busy} onChange={(v) => setValue(c, v)} />
             ))}
           </ol>
 
           {err && <div className="mt-4 px-5"><Notice tone="error">{err}</Notice></div>}
 
           <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-night/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+            {open && <div role="status" className="mx-auto mb-2 max-w-xl text-sm text-haze">
+              {busy ? "กำลังส่งคะแนน…" : failed ? <button className="min-h-11 text-amber underline" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>บันทึกไม่สำเร็จ · แตะเพื่อลองใหม่</button> : pending ? "กำลังบันทึกร่าง…" : Object.keys(values).length ? "บันทึกร่างแล้ว" : "เลื่อนเพื่อให้คะแนน หรือแตะ 0"}
+            </div>}
             <div className="mx-auto flex max-w-xl items-center gap-4">
               <div className="shrink-0">
                 <p className="text-[13px] text-dim">รวม</p>
@@ -269,12 +315,12 @@ function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value
       <div className="mt-4 flex items-center gap-3">
         <button
           type="button"
-          disabled={disabled || v <= 0}
-          onClick={() => onChange(v - 1)}
-          className="grid size-11 shrink-0 place-items-center rounded-xl bg-night-3 transition active:scale-95 disabled:opacity-35"
-          aria-label={`ลดคะแนน ${c.name}`}
+          disabled={disabled || (set && v <= 0)}
+          onClick={() => onChange(set ? v - 1 : 0)}
+          className="grid size-12 shrink-0 place-items-center rounded-xl bg-night-3 transition active:scale-95 disabled:opacity-35"
+          aria-label={`${set ? "ลดคะแนน" : "ให้ศูนย์คะแนน"} ${c.name}`}
         >
-          <Minus className="size-5" />
+          {set ? <Minus className="size-5" /> : "0"}
         </button>
         <input
           type="range"
@@ -285,14 +331,14 @@ function ScoreRow({ c, value, onChange, disabled, index }: { c: Criterion; value
           disabled={disabled}
           onChange={(e) => onChange(Number(e.target.value))}
           aria-label={c.name}
-          className="score-range h-11 flex-1"
+          className="score-range min-w-0 h-12 flex-1"
           style={{ "--pct": `${pct}%` } as React.CSSProperties}
         />
         <button
           type="button"
           disabled={disabled || v >= c.max_score}
           onClick={() => onChange(set ? v + 1 : c.max_score)}
-          className="grid size-11 shrink-0 place-items-center rounded-xl bg-night-3 transition active:scale-95 disabled:opacity-35"
+          className="grid size-12 shrink-0 place-items-center rounded-xl bg-night-3 transition active:scale-95 disabled:opacity-35"
           aria-label={`เพิ่มคะแนน ${c.name}`}
         >
           <Plus className="size-5" />

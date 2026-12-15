@@ -1,5 +1,5 @@
 import { lineUser, touchMember } from "@/lib/auth";
-import { insert, one, pulse, select, update, upsert } from "@/lib/db";
+import { insert, one, pulse, saveJudgeScores, select, update } from "@/lib/db";
 import { fail, getCriteria, getEvent, getStage, json, publicJudge, publicTeam } from "@/lib/contest";
 import type { Judge, Score, Submission, Team } from "@/lib/types";
 
@@ -105,8 +105,6 @@ export async function POST(req: Request) {
     const stage = await getStage();
     const teamId = String(body.teamId ?? "");
     if (stage.phase !== "scoring" || stage.current_team_id !== teamId) return fail("ทีมนี้ปิดรับคะแนนแล้ว");
-    if (await one<Submission>("submissions", { team_id: teamId, judge_id: judge.id })) return fail("ส่งคะแนนทีมนี้ไปแล้ว");
-
     const criteria = await getCriteria();
     const values = (body.values ?? {}) as Record<string, unknown>;
     const rows = [];
@@ -120,11 +118,10 @@ export async function POST(req: Request) {
       if (!Number.isFinite(v) || v < 0 || v > c.max_score) return fail(`คะแนน "${c.name}" ต้องอยู่ระหว่าง 0–${c.max_score}`);
       rows.push({ team_id: teamId, judge_id: judge.id, criterion_id: c.id, value: Math.round(v * 2) / 2 });
     }
-    await upsert("scores", rows, ["team_id", "judge_id", "criterion_id"]);
-    if (body.submit) {
-      await insert("submissions", { team_id: teamId, judge_id: judge.id, submitted_at: new Date().toISOString() });
-      await pulse();
-    }
+    const scoreValues = Object.fromEntries(rows.map((row) => [row.criterion_id, Number(row.value)]));
+    try { await saveJudgeScores(teamId, judge.id, scoreValues, Boolean(body.submit)); }
+    catch (error) { return fail(error instanceof Error ? error.message : "บันทึกคะแนนไม่สำเร็จ"); }
+    if (body.submit) await pulse();
     return json({ ok: true });
   }
 

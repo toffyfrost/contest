@@ -6,7 +6,7 @@ import type { Act, AdminData } from "./page";
 import { Leaderboard } from "@/components/leaderboard";
 import { OnStage, seatsFor } from "@/components/stage";
 import { FerrisWheel } from "@/components/wheel";
-import { Button, Photo, Toggle, cx } from "@/components/ui";
+import { Button, Photo, cx } from "@/components/ui";
 
 export function StageTab({ d, act }: { d: AdminData; act: Act }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,7 +30,16 @@ export function StageTab({ d, act }: { d: AdminData; act: Act }) {
     await act(body);
     setBusy(null);
   };
+  const certified = stage.result_status === "certified";
+  const step = stage.reveal_step ?? 0;
+  const reopen = (teamId: string, judgeId: string) => {
+    const team = lineup.find(t => t.id === teamId);
+    const judge = judges.find(j => j.id === judgeId);
+    const reason = prompt(`เปิดให้ ${judge?.name} แก้คะแนนทีม ${team?.name} และย้ายเวทีมาที่ทีมนี้ ผลรับรองจะถูกยกเลิก กรุณาระบุเหตุผล`)?.trim();
+    if (reason) run("reopenSubmission", { action: "reopenSubmission", teamId, judgeId, reason });
+  };
   const start = (id: string) => {
+    if (certified) return;
     if (stage.phase === "scoring" && live && live.id !== id && !confirm(`"${live.name}" ยังเปิดรับคะแนนอยู่ ต้องการเปลี่ยนไปทีมนี้เลยไหม?`)) return;
     run(`start-${id}`, { action: "stage", op: "start", id });
   };
@@ -58,19 +67,10 @@ export function StageTab({ d, act }: { d: AdminData; act: Act }) {
             <Button tone="live" size="lg" className="min-w-0 flex-1" busy={busy === `start-${next.id}`} onClick={() => start(next.id)}>
               <Play className="size-5 shrink-0" /> <span className="truncate">เริ่มการแสดง: {next.name}</span>
             </Button>
-          ) : lineup.length > 0 && stage.phase !== "finished" ? (
-            <Button tone="live" size="lg" className="flex-1" busy={busy === "finish"} onClick={() => confirm("ประกาศผลและเปิดอันดับให้ทุกคนเห็น?") && run("finish", { action: "stage", op: "finish" })}>
-              <Trophy className="size-5" /> ประกาศผล
-            </Button>
           ) : null}
           {stage.phase === "closed" && live && (
             <Button size="lg" busy={busy === "reopen"} onClick={() => run("reopen", { action: "stage", op: "reopen" })}>
               <RotateCcw className="size-4" /> เปิดรับคะแนนอีกครั้ง
-            </Button>
-          )}
-          {stage.phase === "finished" && (
-            <Button size="lg" onClick={() => run("idle", { action: "stage", op: "idle" })}>
-              กลับสู่โหมดเตรียมงาน
             </Button>
           )}
         </div>
@@ -89,7 +89,7 @@ export function StageTab({ d, act }: { d: AdminData; act: Act }) {
                       <span className="flex items-center gap-1 text-sm text-mint">
                         <Check className="size-4" /> ส่งแล้ว
                       </span>
-                      <Button size="sm" className="bg-transparent text-haze" title="ให้กรรมการแก้คะแนนได้อีกครั้ง" onClick={() => run(`unlock-${j.id}`, { action: "unlockJudge", id: live.id, judgeId: j.id })}>
+                      <Button size="sm" className="bg-transparent text-haze" title="ให้กรรมการแก้คะแนนได้อีกครั้ง" onClick={() => reopen(live.id, j.id)}>
                         <Unlock className="size-4" />
                         <span className="sr-only">ปลดล็อกให้แก้คะแนน</span>
                       </Button>
@@ -104,12 +104,28 @@ export function StageTab({ d, act }: { d: AdminData; act: Act }) {
         )}
 
         <div className="rounded-2xl bg-night-2 p-4 ring-1 ring-line">
-          <Toggle
-            checked={event.show_board}
-            busy={busy === "board"}
-            onChange={(v) => run("board", { action: "saveEvent", patch: { show_board: v } })}
-            label={event.show_board ? "ผู้ชมเห็นอันดับคะแนนแล้ว" : "ซ่อนอันดับจากผู้ชม (พิธีกรเห็นตลอด)"}
-          />
+          <h2 className="font-display text-xl text-amber">{certified ? "รับรองผลแล้ว" : "ผลชั่วคราว"} · ครบ {done.size}/{lineup.length} ทีม</h2>
+          <p className="my-2 text-sm text-haze">ทีมถัดไป · {next?.name ?? "ไม่มีคิวใหม่"}</p>
+          <div className="mb-4 overflow-x-auto">
+            <table className="w-full whitespace-nowrap text-center text-sm">
+              <caption className="text-left text-haze">แตะช่องที่ส่งแล้วเพื่อเปิดแก้ไข</caption>
+              <thead><tr><th className="text-left">ทีม</th>{judges.map(j => <th key={j.id} className="px-2">{j.name}</th>)}</tr></thead>
+              <tbody>{lineup.map(t => <tr key={t.id} className="border-t border-line">
+                <th className="text-left">{t.name}</th>
+                {judges.map(j => <td key={j.id}>{submissions.some(x => x.team_id === t.id && x.judge_id === j.id)
+                  ? <button disabled={!!busy} className="min-h-11 px-2 text-mint underline" onClick={() => reopen(t.id,j.id)}>ส่งแล้ว</button>
+                  : <span className="inline-block p-3 text-amber">ยังขาด</span>}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>
+          {!certified ? <Button tone="live" disabled={!lineup.length || done.size !== lineup.length || !!busy} onClick={() => confirm("รับรองผลและปิดรับคะแนนทุกทีม? ผลจะยังไม่แสดงต่อผู้ชม") && run("certify", {action:"certifyResults"})}>รับรองผลการแข่งขัน</Button>
+            : <div className="space-y-2">
+              <p aria-live="polite">{["ยังไม่เปิดเผย","ประกาศอันดับ 3 แล้ว","ประกาศถึงอันดับ 2 แล้ว","ประกาศครบ 3 รางวัลแล้ว","แสดงตารางทั้งหมดแล้ว"][step]}</p>
+              {step < 4 && <Button tone="live" disabled={!!busy} onClick={() => confirm("เปิดเผยผลขั้นถัดไปบนจอผู้ชม?") && run("reveal",{action:"revealResults",step:step+1})}>{["ประกาศอันดับ 3","ประกาศอันดับ 2","ประกาศอันดับ 1","แสดงตารางทั้งหมด"][step]}</Button>}
+            </div>}
+          <details className="mt-3 text-sm text-haze"><summary className="cursor-pointer">ประวัติการแก้ไขคะแนน</summary>
+            {d.history?.filter(h => h.reason).map((h,i) => <p key={i} className="mt-2 border-t border-line py-2">{new Date(h.at).toLocaleString("th-TH")} · {lineup.find(t => t.id === h.team_id)?.name} · {judges.find(j => j.id === h.judge_id)?.name} · {h.reason} {h.old_scores?.map(x => <span key={x.criterion_id} className="block">{d.criteria.find(c => c.id === x.criterion_id)?.name} เดิม {x.value}</span>)}</p>)}
+          </details>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -141,7 +157,7 @@ export function StageTab({ d, act }: { d: AdminData; act: Act }) {
 
       <aside className="space-y-4 lg:sticky lg:top-32 lg:self-start">
         <div className="flex justify-center">
-          <FerrisWheel seats={seatsFor(pubLineup, stage, done)} size={300} onPick={(id) => start(id)} />
+          <FerrisWheel seats={seatsFor(pubLineup, stage, done)} size={300} onPick={certified ? undefined : start} />
         </div>
         <h2 className="font-display text-xl text-amber">ลำดับการแสดง</h2>
         {lineup.length === 0 && <p className="text-haze">ยังไม่มีทีมที่ยืนยันแล้ว ไปที่แท็บ “ทีม” เพื่อยืนยันทีม</p>}
@@ -165,7 +181,7 @@ export function StageTab({ d, act }: { d: AdminData; act: Act }) {
                     {isLive ? <span className="text-amber">กำลังแสดง</span> : done.has(t.id) ? <span className="text-mint">ครบ {n}/{judges.length}</span> : n ? `ได้คะแนน ${n}/${judges.length}` : "รอขึ้นเวที"}
                   </p>
                 </div>
-                {!isLive && (
+                {!isLive && !certified && (
                   <Button size="sm" tone={t.id === next?.id ? "live" : "quiet"} busy={busy === `start-${t.id}`} onClick={() => start(t.id)}>
                     <Play className="size-4" />
                     <span className="sr-only sm:not-sr-only">{n ? "แสดงใหม่" : "เริ่ม"}</span>

@@ -1,24 +1,45 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { readJson, useLive } from "@/lib/client";
+import { ArrowLeft, Maximize, Minimize, Trophy } from "lucide-react";
+import { fmtScore, readJson, useLive } from "@/lib/client";
 import type { PublicData } from "@/lib/public-types";
 import { Leaderboard } from "@/components/leaderboard";
 import { Loading, Offline, Photo, Title } from "@/components/ui";
 
 export default function BoardPage() {
   const { data, online } = useLive(async () => readJson<PublicData>(await fetch("/api/public", { cache: "no-store" })), 5000);
+  const [screen, setScreen] = useState(false);
+  useEffect(() => {
+    const sync = () => setScreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
   if (!data) return <Loading />;
   const { event, stage, lineup, rows, criteria, judges } = data;
   const live = lineup.find((t) => t.id === stage.current_team_id);
 
+  const step = stage.reveal_step ?? 0;
+  const award = rows?.filter(row => row.rank === 4 - step) ?? [];
+  const podium = step > 0 && step < 4;
+  const toggle = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (screen) setScreen(false);
+    else {
+      setScreen(true);
+      try { await document.documentElement.requestFullscreen(); } catch { /* inline theatre mode */ }
+    }
+  };
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
+    <main className={screen ? "theatre" : "mx-auto max-w-3xl px-4 pb-16 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6"}>
       <Offline online={online} />
-      <Link href="/" className="-ml-2 inline-flex h-10 items-center gap-1 rounded-lg px-2 text-sm text-haze hover:text-cream">
+      <button type="button" onClick={toggle} className="float-right inline-flex min-h-11 items-center gap-2 rounded-full bg-night-3 px-4 text-sm text-cream">
+        {screen ? <><Minimize size={18}/> ย่อจอ</> : <><Maximize size={18}/> เต็มจอ 16:9</>}
+      </button>
+      {!screen && <Link href="/" className="-ml-2 inline-flex h-10 items-center gap-1 rounded-lg px-2 text-sm text-haze hover:text-cream">
         <ArrowLeft className="size-4" /> หน้าแรก
-      </Link>
-      <div className="bulb-string -mx-4 my-4 sm:-mx-6" aria-hidden />
+      </Link>}
+      <div className="bulb-string clear-both -mx-4 my-4 sm:-mx-6" aria-hidden />
       <Title>{stage.phase === "finished" ? "ประกาศผล" : "อันดับคะแนน"}</Title>
       <p className="mt-1 text-haze">{event.name}</p>
 
@@ -33,9 +54,18 @@ export default function BoardPage() {
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6" aria-live="polite">
+        {podium && <section key={step} className="award-stage">
+          <Trophy className="mx-auto size-12 text-amber" aria-hidden />
+          <p className="mt-3 font-display text-amber">อันดับที่ {4-step}</p>
+          {award.length ? award.map(({team,score}) => <div key={team.id}>
+            <h2 className="my-4 break-words font-display leading-snug">{team.name}</h2>
+            <p className="tabular text-cream">{fmtScore(score)} คะแนน</p>
+          </div>) : <p className="mt-4 text-haze">ไม่มีทีมในอันดับนี้</p>}
+        </section>}
         {rows ? (
-          <Leaderboard rows={rows} criteria={criteria} judgeCount={judges.length} liveId={stage.current_team_id} />
+          (!screen || !podium) &&
+          <Leaderboard rowHeight={screen ? 96 : 76} rows={rows} criteria={criteria} judgeCount={judges.length} liveId={stage.current_team_id} />
         ) : (
           <div className="rounded-2xl bg-night-2 p-8 text-center ring-1 ring-line">
             <p className="font-display text-2xl text-amber">ลุ้นกันต่อ…</p>

@@ -90,7 +90,13 @@ export interface StageState {
   phase: Phase;
   started_at: string | null;
   pulse: number;
+  result_status?: "provisional" | "certified";
+  reveal_step?: 0 | 1 | 2 | 3 | 4;
+  certified_at?: string | null;
+  history?: ResultAudit[];
 }
+
+export interface ResultAudit { step?: number; action: string; at: string; reason?: string; team_id?: string; judge_id?: string; old_scores?: Score[]; }
 
 /** Public-safe team fields (no contact info). */
 export type PublicTeam = Pick<

@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { isAdmin } from "@/lib/auth";
-import { insert, pulse, remove, select, update, upsert, usingSupabase } from "@/lib/db";
+import { changeResults, insert, pulse, remove, select, update, upsert, usingSupabase } from "@/lib/db";
 import { board, byOrder, fail, getCriteria, getEvent, getJudges, getStage, json } from "@/lib/contest";
 import type { Criterion, EventInfo, Judge, Member, Submission, Team } from "@/lib/types";
 
@@ -18,12 +18,12 @@ export async function GET() {
     board(),
     select<Submission>("submissions"),
   ]);
-  return json({ event, criteria, judges, teams: teams.sort(byOrder), stage, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
+  return json({ event, criteria, judges, teams: teams.sort(byOrder), stage, history: b.history, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
 }
 
 const EVENT_FIELDS: (keyof EventInfo)[] = [
   "name", "tagline", "description", "rules", "venue", "event_date", "register_deadline", "poster_url",
-  "prizes", "contact", "min_members", "registration_open", "show_board", "act_minutes_min", "act_minutes_max",
+  "prizes", "contact", "min_members", "registration_open", "act_minutes_min", "act_minutes_max",
 ];
 const TEAM_FIELDS: (keyof Team)[] = [
   "name", "photo_url", "bio", "act_title", "act_desc", "member_count", "members", "lead_name", "lead_phone",
@@ -37,6 +37,19 @@ export async function POST(req: Request) {
   const body = (await req.json()) as Record<string, unknown> & { action: string };
   const id = body.id as string | undefined;
 
+  if (["certifyResults", "revealResults", "reopenSubmission", "resetEvent", "wipeAll"].includes(body.action)) {
+    if (body.action === "wipeAll" && body.confirm !== "ล้างข้อมูล") return fail("พิมพ์คำยืนยันไม่ถูกต้อง");
+    if (body.action === "revealResults" && ![1,2,3,4].includes(body.step as number)) return fail("ขั้นประกาศไม่ถูกต้อง");
+    if (body.action === "reopenSubmission" && (typeof body.reason !== "string" || !body.reason.trim() ||
+      typeof body.teamId !== "string" || !body.teamId || typeof body.judgeId !== "string" || !body.judgeId)) return fail("กรุณาระบุทีม กรรมการ และเหตุผล");
+    try {
+      await changeResults({ action: body.action, ...(body.action === "revealResults" ? { step: body.step as number } : {}),
+        ...(body.action === "reopenSubmission" ? { teamId: body.teamId as string, judgeId: body.judgeId as string, reason: (body.reason as string).trim() } : {}) });
+      return json({ ok: true });
+    } catch (error) { return fail(error instanceof Error ? error.message : "ดำเนินการไม่สำเร็จ", 409); }
+  }
+  if (!["saveEvent", "regenMcKey", "setRole", "unbindJudge"].includes(body.action) &&
+    (await getStage()).result_status === "certified") return fail("รับรองผลแล้ว กรุณาเปิดแก้ใบคะแนนหรือเริ่มรอบใหม่", 409);
   switch (body.action) {
     case "saveEvent": {
       await update("events", { id: 1 }, pick<EventInfo>(body.patch as Record<string, unknown>, EVENT_FIELDS));
@@ -152,7 +165,6 @@ export async function POST(req: Request) {
       else if (op === "reopen") await pulse({ phase: "scoring" });
       else if (op === "idle") await pulse({ phase: "idle", current_team_id: null, started_at: null });
       else if (op === "finish") {
-        await update("events", { id: 1 }, { show_board: true });
         await pulse({ phase: "finished", current_team_id: null });
       }
       return json({ ok: true });
@@ -166,29 +178,6 @@ export async function POST(req: Request) {
         await remove("submissions", {});
         await update("stage_state", { id: 1 }, { phase: "idle", current_team_id: null, started_at: null });
       }
-      break;
-    }
-    case "resetEvent": {
-      // New round: scores, submissions and the stage go back to zero. Teams, order, judges and settings stay.
-      await update("stage_state", { id: 1 }, { phase: "idle", current_team_id: null, started_at: null });
-      await remove("scores", {});
-      await remove("submissions", {});
-      await update("events", { id: 1 }, { show_board: false });
-      break;
-    }
-    case "wipeAll": {
-      // Everything entered by people is deleted: teams, scores, submissions. Settings, criteria, judge seats and members stay.
-      if (body.confirm !== "ล้างข้อมูล") return fail("พิมพ์คำยืนยันไม่ถูกต้อง");
-      await update("stage_state", { id: 1 }, { phase: "idle", current_team_id: null, started_at: null });
-      await remove("scores", {});
-      await remove("submissions", {});
-      await remove("teams", {});
-      await update("events", { id: 1 }, { show_board: false });
-      break;
-    }
-    case "unlockJudge": {
-      // let one judge edit a submitted score sheet again
-      await remove("submissions", { team_id: id, judge_id: body.judgeId as string });
       break;
     }
     default:
