@@ -37,6 +37,8 @@ export async function POST(req: Request) {
       : await db.rpc("manage_costume",{cmd});
     if (error?.code==="23505") return fail("หมายเลขผู้ประกวดซ้ำ",409);
     if (error?.code==="P0001") return fail(error.message,409);
+    if (error?.code==="23503") return fail("บันทึกไม่ได้ เพราะข้อมูลนี้ยังถูกใบคะแนนหรือรายการอื่นอ้างอิงอยู่",409);
+    if (error?.code==="22P02" || error?.code==="23514" || error?.code==="22003") return fail("ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบหมายเลขและคะแนนเต็มอีกครั้ง",400);
     if (error) return fail("กรุณาตรวจสอบข้อมูลอีกครั้ง",400);
     return json({ok:true});
   } catch { return unavailable(); }

@@ -11,7 +11,7 @@ import { JudgesTab } from "./judges-tab";
 import { MembersTab } from "./members-tab";
 import { CriteriaTab } from "./criteria-tab";
 import { EventTab } from "./event-tab";
-import { CostumeAdminPanel } from "./costume-panel";
+import { CostumeAdminPanel, type CostumeTab } from "./costume-panel";
 
 export interface AdminData {
   translationItems: { source: string; en: string | null; my: string | null; blocked: boolean }[];
@@ -61,7 +61,13 @@ export default function AdminPage() {
     ["criteria", tr("เกณฑ์คะแนน", "Criteria", "အမှတ်ပေးစံနှုန်း")],
     ["event", tr("ตั้งค่างาน", "Event settings", "ပွဲဆက်တင်များ")],
   ] as const;
-  type TabId = (typeof TABS)[number][0];
+  const FAIR_TABS = [
+    ["costume-stage", tr("ควบคุมเวที", "Stage control", "စင်မြင့်ထိန်းချုပ်ရန်")],
+    ["costume-contestants", tr("ผู้ประกวด", "Contestants", "ပြိုင်ပွဲဝင်များ")],
+    ["costume-judges", tr("กรรมการ", "Judges", "ဒိုင်များ")],
+    ["costume-criteria", tr("เกณฑ์คะแนน", "Criteria", "အမှတ်ပေးစံနှုန်း")],
+  ] as const;
+  type TabId = (typeof TABS)[number][0] | (typeof FAIR_TABS)[number][0];
   const [tab, setTab] = useState<TabId>("stage");
   const [toast, setToast] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const { data, error, online, refresh, setData } = useLive<AdminData | "login">(async () => {
@@ -83,8 +89,13 @@ export default function AdminPage() {
     }
   }, []);
 
+  useEffect(() => {
+    setTab(activity === "wheel" ? "stage" : "costume-stage");
+  }, [activity]);
+
   function selectActivity(next: Activity) {
     window.localStorage.setItem(activityStorageKey, next);
+    setTab(next === "wheel" ? "stage" : "costume-stage");
     window.dispatchEvent(new Event(activityChangedEvent));
   }
 
@@ -110,6 +121,7 @@ export default function AdminPage() {
   };
 
   const pending = data.teams.filter((t) => t.status === "pending").length;
+  const visibleTabs = activity === "wheel" ? TABS : FAIR_TABS;
 
   return (
     <div className="min-h-dvh">
@@ -153,7 +165,7 @@ export default function AdminPage() {
           ))}
         </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 sm:px-5" role="tablist">
-          {activity === "wheel" && TABS.map(([id, label]) => (
+          {visibleTabs.map(([id, label]) => (
             <button
               key={id}
               role="tab"
@@ -188,7 +200,7 @@ export default function AdminPage() {
           {tab === "judges" && <JudgesTab d={data} act={act} flash={flash} />}
           {tab === "criteria" && <CriteriaTab d={data} act={act} flash={flash} />}
           {tab === "event" && <EventTab d={data} act={act} flash={flash} />}
-        </> : <CostumeAdminPanel />}
+        </> : <CostumeAdminPanel tab={tab as CostumeTab} />}
       </main>
 
       {toast && (
