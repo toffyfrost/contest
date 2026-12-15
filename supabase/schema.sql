@@ -25,6 +25,8 @@ create table if not exists events (
   event_date date,
   register_deadline date,
   poster_url text,
+  poster_url_en text,
+  poster_url_my text,
   prizes text not null default '',
   contact text not null default '',
   min_members int not null default 3,

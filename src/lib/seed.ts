@@ -41,6 +41,8 @@ export function demoSeed(withDemo = true) {
         event_date: "2026-12-24",
         register_deadline: "2026-12-20",
         poster_url: null,
+        poster_url_en: null,
+        poster_url_my: null,
         prizes: "ชนะเลิศ 3,000 บาท\nรองชนะเลิศอันดับ 1 2,000 บาท\nรองชนะเลิศอันดับ 2 1,000 บาท",
         contact: "ฝ่ายการตลาด",
         min_members: 3,

@@ -11,6 +11,8 @@ export interface EventInfo {
   event_date: string | null;
   register_deadline: string | null;
   poster_url: string | null;
+  poster_url_en: string | null;
+  poster_url_my: string | null;
   prizes: string;
   contact: string;
   min_members: number;

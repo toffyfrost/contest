@@ -68,16 +68,20 @@ export function EventTab({ d, act, flash }: { d: AdminData; act: Act; flash: (s:
         <Field label={tr("ติดต่อสอบถาม", "Contact", "ဆက်သွယ်ရန်")}>
           <Input value={f.contact} onChange={(e) => set("contact", e.target.value)} placeholder={tr("เช่น คุณเอ ฝ่ายการตลาด โทร 1234", "e.g. A, Marketing, ext. 1234", "ဥပမာ မားကတ်တင်းဌာနမှ အေ၊ ဖုန်း 1234")} />
         </Field>
-        <div>
-          <span className="mb-1.5 block text-sm font-medium text-haze">{tr("โปสเตอร์", "Poster", "ပိုစတာ")}</span>
-          <div className="max-w-sm">
-            <PhotoPicker wide value={f.poster_url} name={tr("โปสเตอร์", "Poster", "ပိုစတာ")} label={tr("อัปโหลดโปสเตอร์", "Upload poster", "ပိုစတာတင်ရန်")} onPick={async (file) => set("poster_url", await uploadPhoto(file, { folder: "poster" }))} />
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-semibold text-cream">{tr("โปสเตอร์แยกตามภาษา", "Posters by language", "ဘာသာစကားအလိုက် ပိုစတာများ")}</h3>
+            <p className="mt-1 text-sm text-haze">{tr("อัปโหลดภาพที่มีข้อความตรงกับแต่ละภาษา หากไม่มีภาพภาษาที่เลือก ระบบจะแสดงภาพภาษาไทย", "Upload artwork with text in each language. If a language image is missing, the Thai poster is shown.", "ဘာသာစကားတစ်ခုစီအတွက် သက်ဆိုင်ရာစာသားပါသော ပုံကို တင်ပါ။ ရွေးထားသောဘာသာစကား၏ပုံ မရှိလျှင် ထိုင်းပိုစတာကို ပြပါမည်။")}</p>
           </div>
-          {f.poster_url && (
-            <Button size="sm" className="mt-2" onClick={() => set("poster_url", null)}>
-              {tr("เอาโปสเตอร์ออก", "Remove poster", "ပိုစတာဖယ်ရန်")}
-            </Button>
-          )}
+          {(["poster_url", "poster_url_en", "poster_url_my"] as const).map((key) => {
+            const lang = key === "poster_url" ? "th" : key === "poster_url_en" ? "en" : "my";
+            const label = lang === "th" ? tr("ภาษาไทย", "Thai", "ထိုင်းဘာသာ") : lang === "en" ? "English" : "မြန်မာ";
+            return <div key={key} className="max-w-sm rounded-2xl bg-night-2 p-3 ring-1 ring-line">
+              <p className="mb-2 font-semibold" lang={lang}>{label}</p>
+              <PhotoPicker wide value={f[key]} name={tr("โปสเตอร์", "Poster", "ပိုစတာ")} label={tr("อัปโหลดโปสเตอร์", "Upload poster", "ပိုစတာတင်ရန်")} onPick={async (file) => set(key, await uploadPhoto(file, { folder: `poster/${lang}` }))} />
+              {f[key] && <Button size="sm" className="mt-2" onClick={() => set(key, null)}>{tr("เอาโปสเตอร์ออก", "Remove poster", "ပိုစတာဖယ်ရန်")} · {label}</Button>}
+            </div>;
+          })}
         </div>
         <div className="sticky bottom-3 flex justify-end">
           <Button tone="primary" size="lg" busy={busy} disabled={!dirty} onClick={save}>

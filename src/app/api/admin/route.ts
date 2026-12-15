@@ -27,7 +27,7 @@ export async function GET() {
 }
 
 const EVENT_FIELDS: (keyof EventInfo)[] = [
-  "name", "tagline", "description", "rules", "venue", "event_date", "register_deadline", "poster_url",
+  "name", "tagline", "description", "rules", "venue", "event_date", "register_deadline", "poster_url", "poster_url_en", "poster_url_my",
   "prizes", "contact", "min_members", "registration_open", "act_minutes_min", "act_minutes_max",
 ];
 const TEAM_FIELDS: (keyof Team)[] = [

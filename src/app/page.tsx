@@ -15,7 +15,7 @@ interface MeLite {
 }
 
 export default function Home() {
-  const { t, date, content } = useLanguage();
+  const { t, date, content, lang } = useLanguage();
   const { data } = useLive(async () => readJson<PublicData>(await fetch("/api/public", { cache: "no-store" })), 15000);
   const [me, setMe] = useState<MeLite | null>(null);
   useEffect(() => {
@@ -26,15 +26,17 @@ export default function Home() {
   }, []);
   if (!data) return <Loading />;
   const { event, criteria, lineup } = data;
+  const localizedPoster = lang === "en" ? event.poster_url_en : lang === "my" ? event.poster_url_my : null;
+  const posterUrl = localizedPoster || event.poster_url;
   const total = criteria.reduce((a, c) => a + c.max_score, 0);
 
   return (
     <main className="mx-auto max-w-xl [overflow-wrap:anywhere] px-5 pb-16 pt-[max(1.25rem,env(safe-area-inset-top))]">
       <div className="bulb-string -mx-5 mb-8" aria-hidden />
 
-      {event.poster_url && (
+      {posterUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={event.poster_url} alt={`${t("โปสเตอร์", "Poster", "ပိုစတာ")} ${content(event.name)}`} className="mb-6 w-full rounded-2xl ring-1 ring-line" />
+        <img src={posterUrl} alt={`${t("โปสเตอร์", "Poster", "ပိုစတာ")} ${content(event.name)}`} className="mb-6 w-full rounded-2xl ring-1 ring-line" />
       )}
 
       <Title className="text-[clamp(2.2rem,10vw,3.4rem)]">{content(event.name)}</Title>
