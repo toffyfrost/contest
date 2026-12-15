@@ -1,8 +1,12 @@
+import { after } from "next/server";
+import { translationItems, editTranslation, fillTranslations } from "@/lib/content-translation";
 import { randomUUID } from "crypto";
 import { isAdmin } from "@/lib/auth";
 import { changeResults, insert, pulse, remove, select, update, upsert, usingSupabase } from "@/lib/db";
 import { board, byOrder, fail, getCriteria, getEvent, getJudges, getStage, json } from "@/lib/contest";
 import type { Criterion, EventInfo, Judge, Member, Submission, Team } from "@/lib/types";
+
+export const maxDuration = 30;
 
 const code = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -18,7 +22,7 @@ export async function GET() {
     board(),
     select<Submission>("submissions"),
   ]);
-  return json({ event, criteria, judges, teams: teams.sort(byOrder), stage, history: b.history, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
+  return json({ translationItems: await translationItems(event, criteria), event, criteria, judges, teams: teams.sort(byOrder), stage, history: b.history, rows: b.rows, submissions: subs, usingSupabase, members: members.sort((a, b) => b.last_seen.localeCompare(a.last_seen)) });
 }
 
 const EVENT_FIELDS: (keyof EventInfo)[] = [
@@ -37,6 +41,15 @@ export async function POST(req: Request) {
   const body = (await req.json()) as Record<string, unknown> & { action: string };
   const id = body.id as string | undefined;
 
+  if (body.action === "editTranslation") {
+    if (!(await editTranslation(body))) return fail("กรุณาตรวจสอบคำแปลและต้นฉบับอีกครั้ง");
+    await pulse();
+    return json({ ok: true });
+  }
+  if (body.action === "retryTranslations") {
+    after(fillTranslations);
+    return json({ ok: true });
+  }
   if (["certifyResults", "revealResults", "reopenSubmission", "resetEvent", "wipeAll"].includes(body.action)) {
     if (body.action === "wipeAll" && body.confirm !== "ล้างข้อมูล") return fail("พิมพ์คำยืนยันไม่ถูกต้อง");
     if (body.action === "revealResults" && ![1,2,3,4].includes(body.step as number)) return fail("ขั้นประกาศไม่ถูกต้อง");
@@ -183,6 +196,7 @@ export async function POST(req: Request) {
     default:
       return fail("unknown action");
   }
+  if (body.action === "saveEvent" || body.action === "saveCriteria") after(fillTranslations);
   await pulse();
   return json({ ok: true });
 }

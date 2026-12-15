@@ -13,6 +13,7 @@ import { CriteriaTab } from "./criteria-tab";
 import { EventTab } from "./event-tab";
 
 export interface AdminData {
+  translationItems: { source: string; en: string | null; my: string | null; blocked: boolean }[];
   event: EventInfo;
   criteria: Criterion[];
   judges: Judge[];

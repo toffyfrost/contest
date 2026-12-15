@@ -36,3 +36,12 @@ test("phone numbers typed on a Burmese or Thai keyboard retain leading zero", ()
   assert.equal(normalizeDigits("၀၈၁-၂၃၄-၅၆၇၈"), "081-234-5678");
   assert.equal(normalizeDigits("๐๙๑๒๓๔๕๖๗๘"), "0912345678");
 });
+
+test("cached translations only apply to matching Thai lines and available languages", () => {
+  const source = "เตรียมตัวหลังเวที";
+  const map = new Map([[source, {source, en:"Get ready backstage", my:null, blocked:false}]]);
+  assert.equal(translateContent(source, "th", map), source);
+  assert.equal(translateContent(source, "my", map), source);
+  assert.equal(translateContent(source+" 5 นาที", "en", map), source+" 5 นาที");
+  assert.equal(translateContent(source+"\nทีมละ 3 คนขึ้นไป", "en", map), "Get ready backstage\nAt least 3 members per team");
+});

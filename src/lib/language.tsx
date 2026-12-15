@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { dictionary } from "./dictionary";
 import { Globe2 } from "lucide-react";
 import { formatDate, languageOf, translateContent, type Language } from "./translations";
 
@@ -39,12 +40,13 @@ function select(lang: Language) {
 const Locale = createContext<Language>("th");
 export function useLanguage() {
   const lang = useContext(Locale);
+  const entries = useSyncExternalStore(dictionary.subscribe, dictionary.snapshot, dictionary.server);
   return useMemo(() => ({
     lang,
     t: (th: string, en: string, my: string) => ({ th, en, my })[lang],
     date: (iso?: string | null) => formatDate(iso, lang),
-    content: (value?: string | null) => translateContent(value, lang),
-  }), [lang]);
+    content: (value?: string | null) => translateContent(value, lang, entries),
+  }), [lang, entries]);
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {

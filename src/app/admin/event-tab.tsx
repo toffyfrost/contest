@@ -3,6 +3,7 @@ import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { uploadPhoto } from "@/lib/client";
 import type { EventInfo } from "@/lib/types";
+import { TranslationReview } from "./translation-review";
 import type { Act, AdminData } from "./page";
 import { appLink } from "./judges-tab";
 import { Button, Field, Input, PhotoPicker, Textarea, Toggle } from "@/components/ui";
@@ -23,6 +24,7 @@ export function EventTab({ d, act, flash }: { d: AdminData; act: Act; flash: (s:
 
   return (
     <div className="mx-auto max-w-3xl space-y-10 pb-10">
+      <TranslationReview items={d.translationItems} act={act} flash={flash} />
       <section className="space-y-4">
         <h2 className="font-display text-2xl text-amber">{tr("ข้อมูลงาน", "Event details", "ပွဲအချက်အလက်")}</h2>
         <Toggle checked={f.registration_open} onChange={(v) => set("registration_open", v)} label={f.registration_open ? tr("เปิดรับสมัคร", "Registration open", "စာရင်းလက်ခံနေသည်") : tr("ปิดรับสมัคร", "Registration closed", "စာရင်းပိတ်ထားသည်")} />

@@ -18,7 +18,7 @@ export function formatDate(iso: string | null | undefined, lang: Language) {
     { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-// Only match known organizer copy. Never send staff data to a translation service.
+// Reviewed translations for the original event. Additional public lines can come from the server.
 const lines: Record<string, [string, string]> = {
   "ชิงช้าสวรรค์คอนเทสต์": ["Ferris Wheel Contest", "ချားရဟတ် ဖျော်ဖြေရေးပြိုင်ပွဲ"],
   "ประกวดการแสดงโชว์ ชิงเงินรางวัลรวม 6,000 บาท": ["Perform for a share of 6,000 baht in prizes", "စုစုပေါင်း ဆုငွေ ဘတ် 6,000 ရရှိရန် ပါဝင်ယှဉ်ပြိုင်ပါ"],
@@ -47,9 +47,11 @@ const lines: Record<string, [string, string]> = {
   "แสดงจบภายในเวลาที่กำหนด": ["Finish within the allotted time", "သတ်မှတ်ချိန်အတွင်း အပြီးဖျော်ဖြေရမည်"],
 };
 
-export function translateContent(value: string | null | undefined, lang: Language): string {
+export type TranslationItem = {source: string; en: string | null; my: string | null; blocked: boolean};
+export type Dictionary = ReadonlyMap<string, TranslationItem>;
+export function translateContent(value: string | null | undefined, lang: Language, dictionary?: Dictionary): string {
   if (!value || lang === "th") return value ?? "";
-  return value.split(/\r?\n/).map(line => lines[line.trim()]?.[lang === "en" ? 0 : 1] ?? line).join("\n");
+  return value.split(/\r?\n/).map(line => dictionary?.get(line.trim())?.[lang] ?? lines[line.trim()]?.[lang === "en" ? 0 : 1] ?? line).join("\n");
 }
 
 export function normalizeDigits(value: string) {

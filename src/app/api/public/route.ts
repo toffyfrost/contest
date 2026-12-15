@@ -1,3 +1,4 @@
+import { translationItems } from "@/lib/content-translation";
 import { visibleRows } from "@/lib/results";
 import { select } from "@/lib/db";
 import { board, fail, getCriteria, getEvent, getJudges, getLineup, getStage, json, publicJudge, publicTeam } from "@/lib/contest";
@@ -16,6 +17,7 @@ export async function GET(req: Request) {
 
   publicEvent.show_board = stage.result_status === "certified" && Boolean(stage.reveal_step);
   const base = {
+    translationItems: await translationItems(event, criteria),
     event: publicEvent,
     stage,
     // the MC (holder of the key) also gets the member list so the next act can be introduced before it starts

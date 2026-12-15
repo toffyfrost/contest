@@ -12,7 +12,7 @@ import { demoSeed } from "./seed";
  * .data/ so the whole app can be tried locally with no setup.
  */
 
-export type Table = "result_state" | "members" | "events" | "criteria" | "judges" | "teams" | "scores" | "submissions" | "stage_state";
+export type Table = "content_translations" | "result_state" | "members" | "events" | "criteria" | "judges" | "teams" | "scores" | "submissions" | "stage_state";
 type Row = Record<string, unknown>;
 type Match = Record<string, unknown>;
 
@@ -40,9 +40,10 @@ async function loadLocal(): Promise<Mem> {
     g.__contestMem = JSON.parse(await fs.readFile(DATA_FILE, "utf8")) as Mem;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    g.__contestMem = { ...demoSeed(), result_state: [{ id: 1, snapshot: null, history: [], step: 0 }] } as Mem;
+    g.__contestMem = { ...demoSeed(), content_translations: [], result_state: [{ id: 1, snapshot: null, history: [], step: 0 }] } as Mem;
     await persist();
   }
+  g.__contestMem.content_translations ??= [];
   g.__contestMem.members ??= [];
   g.__contestMem.result_state ??= [{ id: 1, snapshot: null, history: [], step: 0 }];
   return g.__contestMem;
@@ -104,7 +105,7 @@ export async function update(table: Table, match: Match, patch: Row) {
 }
 
 const KEY: Record<Table, string> = {
-  result_state: "id", members: "line_user_id", events: "id", criteria: "id", judges: "id", teams: "id",
+  content_translations: "source_hash", result_state: "id", members: "line_user_id", events: "id", criteria: "id", judges: "id", teams: "id",
   scores: "team_id", submissions: "team_id", stage_state: "id",
 };
 
@@ -201,5 +202,41 @@ export async function changeResults(command: ResultCommand) {
     return;
   }
   changeLocalResults(await mem() as unknown as Parameters<typeof changeLocalResults>[0], command);
+  await persist();
+}
+
+export type TranslationRow = {source_hash: string; lang: "en" | "my"; translation: string};
+
+export async function readTranslations(hashes: string[]): Promise<TranslationRow[]> {
+  if (!hashes.length) return [];
+  if (!usingSupabase) {
+    const ids = new Set(hashes);
+    return (await mem()).content_translations.filter(r => ids.has(String(r.source_hash))) as TranslationRow[];
+  }
+  const rows: TranslationRow[] = [];
+  for (let i = 0; i < hashes.length; i += 60) {
+    const {data, error} = await client().from("content_translations").select("source_hash,lang,translation").in("source_hash", hashes.slice(i, i + 60));
+    if (error) throw Error(error.message);
+    rows.push(...data as TranslationRow[]);
+  }
+  return rows;
+}
+
+// An automatic translation arriving late must never replace an admin correction.
+export async function writeTranslations(rows: TranslationRow[], manual = false) {
+  if (!rows.length) return;
+  if (usingSupabase) {
+    const {error} = await client().from("content_translations").upsert(rows, {
+      onConflict: "source_hash,lang", ignoreDuplicates: !manual,
+    });
+    if (error) throw Error(error.message);
+    return;
+  }
+  const store = (await mem()).content_translations;
+  for (const row of rows) {
+    const current = store.find(r => r.source_hash === row.source_hash && r.lang === row.lang);
+    if (!current) store.push({...row});
+    else if (manual) Object.assign(current, row);
+  }
   await persist();
 }

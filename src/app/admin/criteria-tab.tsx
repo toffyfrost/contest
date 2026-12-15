@@ -3,6 +3,7 @@ import { useLanguage } from "@/lib/language";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { Criterion } from "@/lib/types";
+import { TranslationReview } from "./translation-review";
 import type { Act, AdminData } from "./page";
 import { Button, Field, Input, Notice, Textarea, cx } from "@/components/ui";
 
@@ -45,6 +46,7 @@ export function CriteriaTab({ d, act, flash }: { d: AdminData; act: Act; flash: 
         </Button>
       </div>
 
+      <TranslationReview items={d.translationItems} act={act} flash={flash} />
       {hasScores && (
         <div className="mt-4">
           <Notice>{tr("มีคะแนนในระบบแล้ว การลบหัวข้อจะลบคะแนนของหัวข้อนั้นด้วย การแก้คะแนนเต็มไม่เปลี่ยนคะแนนที่ให้ไปแล้ว", "Scores already exist. Deleting a criterion also deletes its scores. Changing the maximum leaves existing scores unchanged.", "အမှတ်ပေးထားပြီးပါပြီ။ စံနှုန်းတစ်ခုကို ဖျက်လျှင် ယင်းအတွက် ပေးထားသောအမှတ်များပါ ပျက်ပါမည်။ အမှတ်ပြည့်ကို ပြင်လျှင် ပေးပြီးသားအမှတ်များ မပြောင်းပါ။")}</Notice>

@@ -1,4 +1,5 @@
 "use client";
+import { dictionary } from "./dictionary";
 import { languageOf } from "./translations";
 import { translateError } from "./errors";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -53,6 +54,7 @@ function message(text: string) {
 export async function readJson<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({ error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้" }));
   if (!res.ok) throw new Error(message((data as { error?: string }).error || `ผิดพลาด (${res.status})`));
+  if (Array.isArray(data?.translationItems)) dictionary.receive(data.translationItems);
   return data as T;
 }
 

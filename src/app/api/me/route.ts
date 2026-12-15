@@ -1,3 +1,4 @@
+import { translationItems } from "@/lib/content-translation";
 import { normalizeDigits } from "@/lib/translations";
 import { lineUser, touchMember } from "@/lib/auth";
 import { insert, one, pulse, saveJudgeScores, select, update } from "@/lib/db";
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
   }
 
   const roles = { admin: member.role === "admin", judge: Boolean(judge) };
-  return json({ user, roles, event: publicEvent, criteria, stage, team, judging });
+  return json({ translationItems: await translationItems(event, criteria), user, roles, event: publicEvent, criteria, stage, team, judging });
 }
 
 export async function POST(req: Request) {

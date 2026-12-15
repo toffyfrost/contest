@@ -1,6 +1,7 @@
 import { translateContent, type Language } from "./translations";
 
 const messages = new Map<string, [string, string]>([
+  ["กรุณาตรวจสอบคำแปลและต้นฉบับอีกครั้ง", ["Check the original and both translations again.", "မူရင်းနှင့် ဘာသာပြန်နှစ်ခုကို ထပ်မံစစ်ဆေးပါ။"]],
   ["รับรองผลแล้ว กรุณาเปิดแก้ใบคะแนนหรือเริ่มรอบใหม่", ["Results certified. Reopen a scorecard or start a new round.", "ရလဒ်များ အတည်ပြုပြီးပါပြီ။ အမှတ်စာရင်းကို ပြန်ဖွင့်ပါ သို့မဟုတ် နောက်တစ်ကျော့ စပါ။"]],
   ["ดำเนินการไม่สำเร็จ", ["Action failed.", "လုပ်ဆောင်မှု မအောင်မြင်ပါ။"]],
   ["บันทึกคะแนนไม่สำเร็จ", ["Could not save scores.", "အမှတ်များ သိမ်း၍မရပါ။"]],

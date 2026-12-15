@@ -102,6 +102,10 @@ export default function Home() {
         </Link>
       </nav>
 
+      {event.description && (
+        <p className="mt-8 whitespace-pre-line leading-relaxed text-haze">{content(event.description)}</p>
+      )}
+
       {event.prizes && (
         <section className="mt-12">
           <h2 className="font-display text-xl text-amber">{t("เงินรางวัล", "Cash prizes", "ဆုကြေးငွေ")}</h2>
