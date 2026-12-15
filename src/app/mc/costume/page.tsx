@@ -8,7 +8,7 @@ import { readJson, useLive } from "@/lib/client";
 import { useLanguage } from "@/lib/language";
 
 type Contestant = {id:string; bib:number; nickname:string; real_name:string; department:string; photo_url:string|null};
-type Briefing = {phase:string; lineup:Contestant[]; active:string|null; winner:string|null; submitted:number; judgeCount:number};
+type Briefing = {phase:string; lineup:Contestant[]; active:string|null; last:string|null; winner:string|null; submitted:number; judgeCount:number};
 
 export default function CostumeMcPage() {
   return <Suspense fallback={<Loading />}><CostumeMc /></Suspense>;
@@ -18,10 +18,11 @@ function CostumeMc() {
   const key = useSearchParams().get("k") ?? "";
   const { t } = useLanguage();
   const { data, error, online } = useLive(async () =>
-    readJson<Briefing>(await fetch("/api/costume/mc?k=" + encodeURIComponent(key), {cache:"no-store"})), 3000);
+    readJson<Briefing>(await fetch("/api/costume/mc?k=" + encodeURIComponent(key), {cache:"no-store"})), 1500);
   const activeIndex = data?.lineup.findIndex(c => c.id === data.active) ?? -1;
   const active = activeIndex >= 0 ? data?.lineup[activeIndex] : undefined;
-  const next = data?.phase === "final" ? data.lineup[activeIndex + 1] : undefined;
+  const lastIndex = data?.lineup.findIndex(c => c.id === (data.active ?? data.last)) ?? -1;
+  const next = data?.phase === "final" ? data.lineup[lastIndex + 1] : undefined;
   const winner = data?.lineup.find(c => c.id === data.winner);
   return <main className="costume-shell mx-auto max-w-5xl space-y-5 px-5 pb-12 pt-4">
     <Link className="inline-flex min-h-11 items-center text-haze" href={"/mc?k=" + encodeURIComponent(key)}>

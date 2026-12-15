@@ -36,6 +36,7 @@ test("costume vote, cutoff draw, complete judging and recorded final decision", 
   await stage(first);
   assert.equal((await db.query("select current_finalist_id from costume_contest")).rows[0].current_finalist_id,first);
   await stage(null);
+  assert.deepEqual((await db.query("select current_finalist_id,last_finalist_id from costume_contest")).rows[0], {current_finalist_id:null,last_finalist_id:first});
 
   await assert.rejects(run("finalize"),/คะแนนไม่ครบ/);
   const [fashion,show]=(await db.query("select id from costume_criteria order by sort")).rows.map(r=>r.id);
