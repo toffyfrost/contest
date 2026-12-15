@@ -1,7 +1,6 @@
 "use client";
 import { useLanguage } from "@/lib/language";
-import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogOut } from "lucide-react";
 import { LineLoginRequired, restartLineLogin, lineFetch, postJson, readJson, useLive } from "@/lib/client";
 import type { Criterion, EventInfo, Judge, Member, RankRow, StageState, Submission, Team } from "@/lib/types";
@@ -12,6 +11,7 @@ import { JudgesTab } from "./judges-tab";
 import { MembersTab } from "./members-tab";
 import { CriteriaTab } from "./criteria-tab";
 import { EventTab } from "./event-tab";
+import { CostumeAdminPanel } from "./costume-panel";
 
 export interface AdminData {
   translationItems: { source: string; en: string | null; my: string | null; blocked: boolean }[];
@@ -31,8 +31,28 @@ let triedLine = false;
 
 export type Act = (body: Record<string, unknown>) => Promise<boolean>;
 
+type Activity = "wheel" | "fair-favorite";
+const activityStorageKey = "contest-admin-activity";
+const activityChangedEvent = "contest-admin-activity-changed";
+
+function getActivitySnapshot(): Activity {
+  if (typeof window === "undefined") return "wheel";
+  if (new URLSearchParams(window.location.search).get("activity") === "fair-favorite") return "fair-favorite";
+  return window.localStorage.getItem(activityStorageKey) === "fair-favorite" ? "fair-favorite" : "wheel";
+}
+
+function subscribeToActivity(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(activityChangedEvent, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(activityChangedEvent, onChange);
+  };
+}
+
 export default function AdminPage() {
   const { t: tr, content } = useLanguage();
+  const activity = useSyncExternalStore(subscribeToActivity, getActivitySnapshot, () => "wheel");
   const TABS = [
     ["stage", tr("ควบคุมเวที", "Stage control", "စင်မြင့်ထိန်းချုပ်ရန်")],
     ["teams", tr("ทีม", "Teams", "အသင်းများ")],
@@ -55,6 +75,18 @@ export default function AdminPage() {
     if (res.status === 401) return "login";
     return readJson<AdminData>(res);
   }, 4000);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("activity") === "fair-favorite") {
+      window.localStorage.setItem(activityStorageKey, "fair-favorite");
+      window.history.replaceState(null, "", "/admin");
+    }
+  }, []);
+
+  function selectActivity(next: Activity) {
+    window.localStorage.setItem(activityStorageKey, next);
+    window.dispatchEvent(new Event(activityChangedEvent));
+  }
 
   if (error) return <main className="p-5"><Notice tone="error">{error}</Notice></main>;
   if (!data) return <Loading />;
@@ -86,9 +118,10 @@ export default function AdminPage() {
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6">
           <div className="min-w-0 flex-1 py-2">
             <p className="text-[12px] text-dim">{tr("หลังบ้าน", "Admin panel", "စီမံရေးစာမျက်နှာ")}</p>
-            <p className="truncate font-display text-lg text-amber">{content(data.event.name)}</p>
+            <p className="truncate font-display text-lg text-amber">
+              {activity === "wheel" ? content(data.event.name) : tr("ขวัญใจงานวัด", "Fair Favorite", "ပွဲတော်အချစ်တော်")}
+            </p>
           </div>
-          <Link className="rounded-md px-3 py-2 text-sm text-amber focus-visible:outline" href="/admin/costume">{tr("ขวัญใจงานวัด", "Fair Favorite", "ပွဲတော်အချစ်တော်")}</Link>
           <Button
             size="sm"
             className="bg-transparent text-haze"
@@ -100,8 +133,27 @@ export default function AdminPage() {
             <LogOut className="size-4" /> {tr("ออก", "Sign out", "ထွက်ရန်")}
           </Button>
         </div>
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-1 px-4 pb-3 pt-2 sm:px-6" role="group" aria-label={tr("เลือกกิจกรรม", "Choose activity", "ပွဲရွေးချယ်ရန်")}>
+          {([
+            ["wheel", tr("ชิงช้าสวรรค์", "Ferris Wheel", "ချားရဟတ်")],
+            ["fair-favorite", tr("ขวัญใจงานวัด", "Fair Favorite", "ပွဲတော်အချစ်တော်")],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={activity === id}
+              onClick={() => selectActivity(id)}
+              className={cx(
+                "flex min-h-11 items-center justify-center rounded-2xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline",
+                activity === id ? "bg-amber text-night shadow-[0_8px_24px_-12px_rgb(255_197_71/0.65)]" : "text-haze hover:bg-white/5 hover:text-cream",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 sm:px-5" role="tablist">
-          {TABS.map(([id, label]) => (
+          {activity === "wheel" && TABS.map(([id, label]) => (
             <button
               key={id}
               role="tab"
@@ -129,12 +181,14 @@ export default function AdminPage() {
       )}
 
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-6">
-        {tab === "stage" && <StageTab d={data} act={act} />}
-        {tab === "teams" && <TeamsTab d={data} act={act} />}
-        {tab === "members" && <MembersTab d={data} act={act} />}
-        {tab === "judges" && <JudgesTab d={data} act={act} flash={flash} />}
-        {tab === "criteria" && <CriteriaTab d={data} act={act} flash={flash} />}
-        {tab === "event" && <EventTab d={data} act={act} flash={flash} />}
+        {activity === "wheel" ? <>
+          {tab === "stage" && <StageTab d={data} act={act} />}
+          {tab === "teams" && <TeamsTab d={data} act={act} />}
+          {tab === "members" && <MembersTab d={data} act={act} />}
+          {tab === "judges" && <JudgesTab d={data} act={act} flash={flash} />}
+          {tab === "criteria" && <CriteriaTab d={data} act={act} flash={flash} />}
+          {tab === "event" && <EventTab d={data} act={act} flash={flash} />}
+        </> : <CostumeAdminPanel />}
       </main>
 
       {toast && (
