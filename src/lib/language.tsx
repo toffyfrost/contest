@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import { dictionary } from "./dictionary";
-import { Globe2 } from "lucide-react";
+import { ChevronDown, Globe2 } from "lucide-react";
 import { formatDate, languageOf, translateContent, type Language } from "./translations";
 
 const choices = [["th", "ไทย"], ["my", "မြန်မာ"], ["en", "English"]] as const;
@@ -56,11 +56,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     document.title = translateContent("ชิงช้าสวรรค์คอนเทสต์", lang);
   }, [lang]);
   return <Locale.Provider value={lang}>
-    <nav className="language-picker" aria-label={{ th: "เลือกภาษา", my: "ဘာသာစကား ရွေးပါ", en: "Choose language" }[lang]}>
-      <Globe2 size={18} aria-hidden />
-      {choices.map(([code, label]) => <button type="button" key={code} lang={code}
-        aria-pressed={lang === code} onClick={() => select(code)}>{label}</button>)}
-    </nav>
+    <div className="language-picker">
+      <Globe2 size={16} aria-hidden />
+      <select aria-label={{ th: "เลือกภาษา", my: "ဘာသာစကား ရွေးပါ", en: "Choose language" }[lang]}
+        value={lang} onChange={event => {
+          const language = languageOf(event.currentTarget.value);
+          if (language) select(language);
+        }}>
+        {choices.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
+      </select>
+      <ChevronDown size={14} aria-hidden />
+    </div>
     {children}
   </Locale.Provider>;
 }

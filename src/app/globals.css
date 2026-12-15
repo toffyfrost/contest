@@ -174,29 +174,32 @@ a {
 }
 
 .language-picker {
-  display: flex;
-  gap: .125rem;
-  align-items: center;
+  position: relative;
   width: fit-content;
-  margin: max(.75rem, env(safe-area-inset-top)) auto 0;
-  max-width: calc(100% - 1rem);
-  padding: .1875rem;
-  border-radius: 2rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-night-2);
+  margin-inline: auto max(1rem, env(safe-area-inset-right));
+  margin-top: env(safe-area-inset-top, 0px);
   color: var(--color-haze);
 }
-.language-picker svg { margin-inline: .625rem .25rem; }
-.language-picker button {
+.language-picker select {
+  appearance: none;
   min-height: 44px;
-  padding: .25rem clamp(.65rem, 3vw, 1.1rem);
-  border-radius: 2rem;
-  font-size: 1rem;
-  font-weight: 600;
+  padding-inline: 1.6rem 1.45rem;
+  border-radius: .375rem;
+  background: transparent;
+  color: inherit;
+  font: 500 1rem/1.5 var(--font-sans);
   cursor: pointer;
 }
-.language-picker button[aria-pressed="true"] { color: var(--color-night); background: var(--color-amber); }
-.language-picker button[lang="my"] { font-family: var(--font-myanmar), sans-serif; }
+.language-picker select:hover { color: var(--color-cream); }
+.language-picker option { background: var(--color-night-2); color: var(--color-cream); }
+.language-picker svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.language-picker svg:first-child { left: .25rem; }
+.language-picker svg:last-child { right: .25rem; }
 html:fullscreen .language-picker, body:has(.theatre) .language-picker { display: none; }
 html[lang="my"] {
   --font-sans: var(--font-myanmar), var(--font-anuphan), sans-serif;
