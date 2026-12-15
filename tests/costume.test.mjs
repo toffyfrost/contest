@@ -30,6 +30,13 @@ test("costume vote, cutoff draw, complete judging and recorded final decision", 
   const finalists=contestants.slice(0,5);
   await assert.rejects(run("finalists",{contestant_ids:finalists}),/จับสลาก/);
   await run("finalists",{contestant_ids:finalists,reason:"Draw witnessed by organisers"});
+  await db.exec(await readFile(new URL("../supabase/migrations/202612150007_costume_stage.sql",import.meta.url),"utf8"));
+  const stage = id => db.query("select stage_costume_finalist($1)",[id]);
+  await assert.rejects(stage(contestants[5]),/ไม่ใช่ผู้เข้ารอบ/);
+  await stage(first);
+  assert.equal((await db.query("select current_finalist_id from costume_contest")).rows[0].current_finalist_id,first);
+  await stage(null);
+
   await assert.rejects(run("finalize"),/คะแนนไม่ครบ/);
   const [fashion,show]=(await db.query("select id from costume_criteria order by sort")).rows.map(r=>r.id);
   const score=(values)=>db.query("select save_costume_sheet($1,$2::jsonb)",[judge,JSON.stringify(values)]);
@@ -42,6 +49,7 @@ test("costume vote, cutoff draw, complete judging and recorded final decision", 
   await assert.rejects(run("decision",{winner_id:finalists[2],reason:"Invalid"}),/คะแนนเสมอ/);
   await run("decision",{winner_id:second,reason:"Judge decision"});
   await run("finalize");
+  await assert.rejects(stage(first),/รอบตัดสิน/);
   assert.equal((await db.query("select decision->>'winner_id' winner from costume_contest")).rows[0].winner,second);
   await db.exec("set role anon");
   await assert.rejects(db.query("select * from costume_votes"),/permission denied/);

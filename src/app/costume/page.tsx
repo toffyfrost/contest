@@ -53,7 +53,7 @@ export default function CostumePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 pb-24 pt-4">
+    <main className="costume-shell mx-auto max-w-3xl px-5 pb-24 pt-4">
       <Link href="/" className="inline-flex min-h-11 items-center text-haze hover:text-cream">{t("กลับหน้าแรก", "Home", "ပင်မစာမျက်နှာ")}</Link>
       <h1 className="mt-3 font-display text-3xl text-cream">{t("ขวัญใจงานวัด", "Temple Fair Favourite", "ဘုရားပွဲ အချစ်တော်")}</h1>
       {!data && (error || !online
@@ -68,14 +68,14 @@ export default function CostumePage() {
             : voted ? t("บันทึกโหวตของคุณแล้ว", "Your vote is recorded.", "သင့်မဲကို မှတ်တမ်းတင်ပြီးပါပြီ။")
             : t("เลือกผู้ประกวดหนึ่งคนแล้วกดยืนยัน เบราว์เซอร์นี้โหวตได้ครั้งเดียว", "Select one contestant and confirm. This browser can vote once.", "ပြိုင်ပွဲဝင်တစ်ဦးကို ရွေးပြီး အတည်ပြုပါ။ ဤဘရောက်ဇာမှ တစ်ကြိမ် မဲပေးနိုင်ပါသည်။")}
         </p>
-        {winner && <p className="my-5 bg-night-2 p-4 font-semibold text-amber">{t("ผู้ชนะ", "Winner", "အနိုင်ရသူ")} · {winner.bib} {winner.nickname}</p>}
+        {winner && <p className="costume-glass my-5 p-4 font-semibold text-amber">{t("ผู้ชนะ", "Winner", "အနိုင်ရသူ")} · {winner.bib} {winner.nickname}</p>}
         <fieldset disabled={!canVote || busy} className="grid gap-3 sm:grid-cols-2">
           <legend className="sr-only">{t("ผู้ประกวด", "Contestants", "ပြိုင်ပွဲဝင်များ")}</legend>
           {data.contestants.map(c => (
-            <label key={c.id} className="flex min-w-0 items-center gap-3 bg-night-2 p-3 has-[:checked]:outline has-[:checked]:outline-amber">
+            <label key={c.id} className="costume-glass flex min-w-0 items-center gap-3 p-3 has-[:checked]:outline has-[:checked]:outline-amber">
               {canVote && <input type="radio" name="contestant" value={c.id} checked={selected === c.id} onChange={() => setSelected(c.id)} className="size-5 shrink-0 accent-amber" />}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.photo_url} alt="" width={80} height={96} loading="lazy" className="h-24 w-20 shrink-0 object-cover" />
+              <img src={c.photo_url} alt="" width={80} height={96} loading="lazy" className="h-24 w-20 shrink-0 rounded-2xl object-cover" />
               <span className="min-w-0 break-words">
                 <span className="block text-xl font-bold text-amber">{c.bib} · {c.nickname}</span>
                 <span className="block">{c.real_name}</span>

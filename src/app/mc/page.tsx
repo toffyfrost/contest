@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { performanceDisplay } from "@/lib/performance-display";
 import { useLanguage } from "@/lib/language";
 import { Suspense, useMemo } from "react";
@@ -118,6 +119,9 @@ function Mc() {
           <span className={event.show_board ? "text-mint" : "text-dim"}>{[t("ยังไม่ประกาศ", "Awaiting results", "မကြေညာရသေး"),t("ประกาศอันดับ 3", "3rd place announced", "တတိယဆု ကြေညာပြီး"),t("ประกาศถึงอันดับ 2", "3rd and 2nd announced", "တတိယနှင့် ဒုတိယဆု ကြေညာပြီး"),t("ประกาศครบ 3 รางวัล", "All 3 prizes announced", "ဆု ၃ ဆုလုံး ကြေညာပြီး"),t("เปิดตารางทั้งหมด", "Full standings visible", "အဆင့်အားလုံး ပြထားပြီး")][stage.reveal_step ?? 0]}</span>
         </span>
       </header>
+      <Link href={"/mc/costume?k=" + encodeURIComponent(k)} className="mb-2 inline-flex min-h-11 items-center rounded-full bg-night-3 px-4 text-sm text-cream">
+        {t("พิธีกรขวัญใจงานวัด", "Temple Fair Favourite MC", "ဘုရားပွဲ အချစ်တော် အစီအစဉ်မှူး")}
+      </Link>
       <div className="bulb-string -mx-4 mb-5 sm:-mx-6" aria-hidden />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

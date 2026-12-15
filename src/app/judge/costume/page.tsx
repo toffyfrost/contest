@@ -23,7 +23,7 @@ export default function CostumeJudge() {
     async () => readJson<SheetData>(await lineFetch(endpoint)),
   );
   if (loginRequired) return <LineLoginNotice />;
-  return <main className="mx-auto max-w-2xl space-y-5 px-5 pb-12">
+  return <main className="costume-shell mx-auto max-w-2xl space-y-5 px-5 pb-12">
     <Link className="inline-flex min-h-11 items-center text-haze" href="/judge">
       {t("กลับหน้ากรรมการ", "Back to judging", "အကဲဖြတ်စာမျက်နှာသို့")}
     </Link>
@@ -86,7 +86,7 @@ function ScoreSheet({ data, refresh }: { data: SheetData; refresh: () => Promise
     <p role="status" className="text-sm text-haze">
       {t("ให้คะแนนครบ", "Completed", "အမှတ်ပေးပြီး")} {completedCount}/{data.contestants.length}
     </p>
-    {data.contestants.map(person => <fieldset className="space-y-3 rounded-lg bg-night-2 p-4" key={person.id} disabled={locked || busy}>
+    {data.contestants.map(person => <fieldset className="costume-glass space-y-3 p-4" key={person.id} disabled={locked || busy}>
       <legend className="px-1 font-semibold">{person.bib} · {person.nickname || person.real_name}
         {complete(person) && <span className="ml-2 text-sm font-normal text-haze">{t("ครบแล้ว", "Complete", "ပြီးပါပြီ")}</span>}
       </legend>

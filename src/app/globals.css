@@ -217,3 +217,24 @@ html:not([lang="th"]) :is(button, a).inline-flex:not([class*="size-"]) {
   height: auto;
   min-height: 44px;
 }
+
+.costume-shell {
+  background: radial-gradient(ellipse at top right, rgb(255 197 71 / .09), transparent 55%);
+}
+.costume-glass {
+  border: 1px solid rgb(247 240 224 / .17);
+  border-radius: 1.5rem;
+  background-color: rgb(36 30 82 / .83);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .costume-glass {
+    background-color: rgb(36 30 82 / .58);
+    backdrop-filter: blur(16px) saturate(125%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .costume-glass {
+    background-color: var(--color-night-2);
+    backdrop-filter: none;
+  }
+}
