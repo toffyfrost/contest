@@ -2,18 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Info } from "lucide-react";
 import { Button, Loading, Notice } from "@/components/ui";
+import { ContestantProfileDialog, type ContestantProfile } from "@/components/contestant-profile-dialog";
 import { postJson, readJson, useLive } from "@/lib/client";
 import { useLanguage } from "@/lib/language";
 
-interface Contestant {
-  id: string;
-  bib: number;
-  real_name: string;
-  nickname: string;
-  department: string;
-  photo_url: string;
-}
+type Contestant = ContestantProfile & { photo_url: string };
 
 interface PublicContest {
   phase: "setup" | "voting" | "closed" | "final" | "finalized";
@@ -30,6 +25,7 @@ export default function CostumePage() {
   const { t } = useLanguage();
   const { data, error, online, refresh } = useLive(readContest, 5000);
   const [selected, setSelected] = useState<string | null>(null);
+  const [profile, setProfile] = useState<ContestantProfile | null>(null);
   const [accepted, setAccepted] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -69,25 +65,31 @@ export default function CostumePage() {
             : t("เลือกผู้ประกวดหนึ่งคนแล้วกดยืนยัน เบราว์เซอร์นี้โหวตได้ครั้งเดียว", "Select one contestant and confirm. This browser can vote once.", "ပြိုင်ပွဲဝင်တစ်ဦးကို ရွေးပြီး အတည်ပြုပါ။ ဤဘရောက်ဇာမှ တစ်ကြိမ် မဲပေးနိုင်ပါသည်။")}
         </p>
         {winner && <p className="costume-glass my-5 p-4 font-semibold text-amber">{t("ผู้ชนะ", "Winner", "အနိုင်ရသူ")} · {winner.bib} {winner.nickname}</p>}
-        <fieldset disabled={!canVote || busy} className="grid gap-3 sm:grid-cols-2">
+        <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="sr-only">{t("ผู้ประกวด", "Contestants", "ပြိုင်ပွဲဝင်များ")}</legend>
           {data.contestants.map(c => (
-            <label key={c.id} className="costume-glass flex min-w-0 items-center gap-3 p-3 has-[:checked]:outline has-[:checked]:outline-amber">
-              {canVote && <input type="radio" name="contestant" value={c.id} checked={selected === c.id} onChange={() => setSelected(c.id)} className="size-5 shrink-0 accent-amber" />}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.photo_url} alt="" width={80} height={96} loading="lazy" className="h-24 w-20 shrink-0 rounded-2xl object-cover" />
-              <span className="min-w-0 break-words">
-                <span className="block text-xl font-bold text-amber">{c.bib} · {c.nickname}</span>
-                <span className="block">{c.real_name}</span>
-                <span className="text-sm text-haze">{c.department}</span>
-                {voted === c.id && <span className="block text-sm text-mint">{t("โหวตของคุณ", "Your vote", "သင့်မဲ")}</span>}
-              </span>
-            </label>
+            <div key={c.id} className={`costume-glass flex min-w-0 items-center gap-2 p-3 ${selected===c.id&&canVote?"outline outline-2 outline-amber":""}`}>
+              <label className="flex min-h-24 min-w-0 flex-1 cursor-pointer items-center gap-3">
+                {canVote && <input type="radio" name="contestant" value={c.id} checked={selected === c.id} disabled={busy} onChange={() => setSelected(c.id)} className="size-5 shrink-0 accent-amber" />}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.photo_url} alt="" width={80} height={96} loading="lazy" className="h-24 w-20 shrink-0 rounded-2xl object-cover" />
+                <span className="min-w-0 break-words">
+                  <span className="block text-xl font-bold text-amber">{c.bib} · {c.nickname}</span>
+                  <span className="block">{c.real_name}</span>
+                  <span className="text-sm text-haze">{c.department}</span>
+                  {voted === c.id && <span className="block text-sm text-mint">{t("โหวตของคุณ", "Your vote", "သင့်မဲ")}</span>}
+                </span>
+              </label>
+              <Button type="button" size="md" className="size-11 shrink-0 p-0" aria-label={t(`ดูโปรไฟล์ ${c.nickname}`, `View ${c.nickname}'s profile`, `${c.nickname} ကိုယ်ရေးအချက်အလက်ကြည့်ရန်`)} title={t("ดูโปรไฟล์", "View profile", "ကိုယ်ရေးအချက်အလက်ကြည့်ရန်")} onClick={() => setProfile(c)}>
+                <Info className="size-5" aria-hidden="true" />
+              </Button>
+            </div>
           ))}
         </fieldset>
         {failed && !voted && <div className="mt-4"><Notice tone="error">{t("ยืนยันโหวตไม่สำเร็จ กรุณาตรวจสถานะแล้วลองอีกครั้ง", "Could not confirm your vote. Check the status and try again.", "မဲကို အတည်ပြု၍မရပါ။ အခြေအနေစစ်ပြီး ထပ်ကြိုးစားပါ။")}</Notice></div>}
         {canVote && <Button tone="live" disabled={!picked || !online} busy={busy} onClick={submit} className="mt-4 w-full">{t("ยืนยันโหวต", "Confirm vote", "မဲ အတည်ပြုရန်")}{picked ? " · " + picked.nickname : ""}</Button>}
       </>}
+      <ContestantProfileDialog person={profile} onClose={() => setProfile(null)} />
     </main>
   );
 }

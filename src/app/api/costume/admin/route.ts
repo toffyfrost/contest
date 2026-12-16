@@ -35,7 +35,9 @@ export async function POST(req: Request) {
     const db = costumeDb();
     const {error} = cmd.action === "stageFinalist"
       ? await db.rpc("stage_costume_finalist", {p_id: cmd.id})
-      : await db.rpc("manage_costume",{cmd});
+      : cmd.action === "skipPublic"
+        ? await db.rpc("skip_costume_public_round")
+        : await db.rpc("manage_costume",{cmd});
     if (error) console.error("[costume-admin] RPC failed", {action:cmd.action,code:error.code,message:error.message});
     if (error?.code==="23505") return fail("หมายเลขผู้ประกวดซ้ำ",409);
     if (error?.code==="P0001") return fail(error.message,409);

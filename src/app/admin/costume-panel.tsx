@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, Input, Loading, Notice, Photo, PhotoPicker, Title } from "@/components/ui";
 import { postJson, readJson, uploadPhoto, useLive } from "@/lib/client";
 import { useLanguage } from "@/lib/language";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Plus, QrCode, Trash2 } from "lucide-react";
 import { FerrisWheel, type WheelSeat } from "@/components/wheel";
 
 type Contestant = {id: string; real_name: string; nickname: string; bib: number; department: string; photo_url: string | null};
@@ -73,6 +73,14 @@ function Management({data,act,pending,tab}:{data:Data;act:Act;pending:boolean;ta
   const voting = contest.phase === "voting";
   const final = contest.phase === "final";
   const total = (id:string) => Number(votes.find(v=>v.contestant_id===id)?.count ?? 0);
+  const publicVoteCount = votes.reduce((sum,v)=>sum+Number(v.count),0);
+  const judgesReady = judges.length>0 && judges.every(j=>j.bound);
+  const skipPublic = () => {
+    const prompt = voting
+      ? t(`ข้ามรอบโหวต Public และส่งผู้ประกวดทั้ง ${contestants.length} คนเข้ารอบกรรมการเลยหรือไม่? คะแนน Public ที่มีอยู่ ${publicVoteCount} โหวตจะไม่ใช้คัดผู้เข้ารอบ และจะย้อนกลับมาเปิดโหวตไม่ได้`, `Skip public voting and send all ${contestants.length} contestants directly to judging? The ${publicVoteCount} public votes already cast will not select finalists, and voting cannot be reopened.`, `အများပြည်သူမဲပေးမှုကို ကျော်ပြီး ပြိုင်ပွဲဝင် ${contestants.length} ဦးလုံးကို ဒိုင်အကဲဖြတ်မှုသို့ ပို့မလား။ ရရှိပြီးသော အများပြည်သူမဲ ${publicVoteCount} မဲကို ဆန်ခါတင်ရွေးချယ်ရာတွင် အသုံးမပြုဘဲ မဲပေးမှုကို ပြန်ဖွင့်၍မရပါ။`)
+      : t(`ข้ามการโหวต Public และส่งผู้ประกวดทั้ง ${contestants.length} คนเข้ารอบกรรมการเลยหรือไม่? เมื่อยืนยันแล้วจะย้อนกลับไปเปิดโหวตไม่ได้`, `Skip public voting and send all ${contestants.length} contestants directly to judging? This cannot be undone.`, `အများပြည်သူမဲပေးမှုကို ကျော်ပြီး ပြိုင်ပွဲဝင် ${contestants.length} ဦးလုံးကို ဒိုင်အကဲဖြတ်မှုသို့ တိုက်ရိုက်ပို့မလား။ အတည်ပြုပြီးနောက် ပြန်ဖွင့်၍မရပါ။`);
+    if(confirm(prompt)) void act({action:"skipPublic"});
+  };
   const sorted = [...contestants].sort((a,b)=>total(b.id)-total(a.id)||a.bib-b.bib);
   const spots = Math.min(5,sorted.length);
   const cutoff = spots ? total(sorted[spots-1].id) : 0;
@@ -86,18 +94,30 @@ function Management({data,act,pending,tab}:{data:Data;act:Act;pending:boolean;ta
       <div><h2 className="text-xl font-semibold">{t("ควบคุมเวที · ขวัญใจงานวัด","Stage control · Fair Favorite","စင်မြင့်ထိန်းချုပ်ရန် · ပွဲတော်အချစ်တော်")}</h2>
       <p className="mt-1 text-haze">{t("จัดคิว เปิดโหวต และส่งต่อผู้เข้ารอบสู่รอบกรรมการ","Manage the lineup, open voting, and move finalists into judging.","အစီအစဉ်စီမံ၊ မဲဖွင့်ပြီး ဆန်ခါတင်များကို ဒိုင်အကဲဖြတ်မှုသို့ ပို့ပါ။")}</p></div>
       <span className="rounded-full bg-night-3 px-4 py-2 text-sm font-semibold text-amber">{phaseLabel(contest.phase,t)}</span>
-      {data.mcUrl && <Link href={data.mcUrl} className="costume-glass inline-flex min-h-11 items-center px-4 text-amber">{t("เปิดหน้าพิธีกร","Open MC screen","အစီအစဉ်တင်ဆက်သူ စာမျက်နှာဖွင့်ရန်")}</Link>}
+      <div className="flex flex-wrap gap-2">
+        <Link href="/admin/costume/share" target="_blank" rel="noopener noreferrer" className="costume-glass inline-flex min-h-11 items-center gap-2 px-4 text-amber hover:bg-white/5">
+          <QrCode className="size-4" aria-hidden="true" /> {t("QR และลิงก์โหวต Public","Public voting QR & link","အများပြည်သူ မဲပေးရန် QR နှင့်လင့်ခ်")}
+        </Link>
+        {data.mcUrl && <Link href={data.mcUrl} target="_blank" rel="noopener noreferrer" className="costume-glass inline-flex min-h-11 items-center gap-2 px-4 text-amber hover:bg-white/5">
+          <ExternalLink className="size-4" aria-hidden="true" /> {t("เปิดหน้าพิธีกร","Open MC screen","အစီအစဉ်တင်ဆက်သူ စာမျက်နှာဖွင့်ရန်")}
+        </Link>}
+      </div>
     </section>
     <section className="costume-glass space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">{t("ภาพรวมการแข่งขัน","Competition overview","ပြိုင်ပွဲအခြေအနေ")}</h2><p className="text-sm text-haze">{contestants.length} {t("ผู้ประกวด","contestants","ပြိုင်ပွဲဝင်များ")} · {criteria.length} {t("เกณฑ์","criteria","စံနှုန်း")} · {judges.length} {t("กรรมการ","judges","ဒိုင်များ")}</p></div>
       {voting && <Notice>{t("กำลังเปิดรับโหวตจากผู้ร่วมงาน","Public voting is open","အများပြည်သူ မဲပေးနေပါသည်")}</Notice>}
+      {voting&&!judgesReady&&<Notice tone="error">{t(`กรรมการที่ผูก LINE ยังไม่ครบ (${judges.filter(j=>j.bound).length}/${judges.length}) จึงยังข้ามไปเริ่มรอบกรรมการไม่ได้`, `Only ${judges.filter(j=>j.bound).length} of ${judges.length} judges have linked LINE. Link the remaining judges before skipping to judging.`, `LINE ချိတ်ထားသော ဒိုင် ${judges.filter(j=>j.bound).length}/${judges.length} ဦးသာရှိသေးသည်။ ဒိုင်အကဲဖြတ်မှုသို့ မကျော်မီ ကျန်ဒိုင်များကို LINE ချိတ်ပါ။`)}</Notice>}
       {setup && <><div className="grid gap-2 text-sm sm:grid-cols-3"><Readiness ok={contestants.length>0} label={t("ผู้ประกวด","Contestants","ပြိုင်ပွဲဝင်များ")} detail={String(contestants.length)}/><Readiness ok={criteria.length>0} label={t("เกณฑ์คะแนน","Criteria","စံနှုန်းများ")} detail={String(criteria.length)}/><Readiness ok={judges.length>0} label={t("กรรมการชุดเดียวกับชิงช้าสวรรค์","Same judges as Ferris Wheel","ချားရဟတ်နှင့် တူညီသော ဒိုင်များ")} detail={`${judges.filter(j=>j.bound).length}/${judges.length} ${t("ผูก LINE","LINE linked","LINE ချိတ်ထား")}`}/></div><p className="text-sm text-haze">{t("จัดการรายชื่อกรรมการที่แท็บ “กรรมการ” รายชื่อเดียวกันใช้กับทุกกิจกรรม และกรรมการทุกท่านต้องผูก LINE ก่อนเข้ารอบตัดสิน","Manage the panel in the shared Judges tab. The same roster applies to every activity, and every judge must link LINE before final judging.","ဒိုင်စာရင်းကို မျှဝေထားသော ဒိုင် tab တွင် စီမံပါ။ လှုပ်ရှားမှုအားလုံးတွင် စာရင်းတူညီပြီး နောက်ဆုံးအဆင့်မတိုင်မီ ဒိုင်အားလုံး LINE ချိတ်ထားရပါမည်။")}</p></>}
       {contest.phase === "closed" && <Notice>{t("ปิดโหวตแล้ว ตรวจสอบ Top 5 และยืนยันผู้เข้ารอบ","Voting is closed. Review the Top 5 and confirm finalists.","မဲပိတ်ပြီးပါပြီ။ Top 5 ကို စစ်ဆေးပြီး အတည်ပြုပါ။")}</Notice>}
       {final && <Notice>{t("รอบตัดสินกำลังดำเนินการ","Final judging is in progress","နောက်ဆုံးဒိုင်အကဲဖြတ်မှု လုပ်ဆောင်နေပါသည်")}</Notice>}
       {contest.phase === "finalized" && <Notice tone="ok">{t("รับรองผลแล้ว","Results certified","ရလဒ် အတည်ပြုပြီးပါပြီ")}</Notice>}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{sorted.slice(0,5).map((c,i)=><div className="flex items-center gap-3 rounded-2xl bg-night-2 p-3" key={c.id}><Photo src={c.photo_url} name={c.nickname} size={48}/><div className="min-w-0 flex-1"><strong className="block truncate">{c.bib} · {c.nickname}</strong><span className="text-sm text-haze">{total(c.id)} {t("โหวต","votes","မဲ")}</span></div>{i===0&&<span className="text-sm text-amber">Top</span>}</div>)}</div>
-      {setup && <Button tone="primary" disabled={pending || contestants.length===0 || criteria.length===0 || judges.length===0} onClick={()=>act({action:"phase",phase:"voting"})}>{t("เปิดโหวต","Open voting","မဲဖွင့်ရန်")}</Button>}
-      {voting && <Button tone="primary" disabled={pending} onClick={()=>act({action:"phase",phase:"closed"})}>{t("ปิดโหวต","Close voting","မဲပိတ်ရန်")}</Button>}
+      {setup && <div className="flex flex-wrap gap-2">
+        <Button tone="primary" disabled={pending || contestants.length===0 || criteria.length===0 || judges.length===0} onClick={()=>act({action:"phase",phase:"voting"})}>{t("เปิดโหวต Public","Open public voting","အများပြည်သူ မဲပေးမှုဖွင့်ရန်")}</Button>
+        <Button disabled={pending || contestants.length===0 || criteria.length===0 || !judgesReady} onClick={skipPublic}>{t("ข้าม Public · ให้กรรมการตัดสินเลย","Skip public · go straight to judging","အများပြည်သူမဲကိုကျော်ပြီး ဒိုင်အကဲဖြတ်မှုစရန်")}</Button>
+        {!judgesReady&&judges.length>0&&<p className="basis-full text-sm text-haze">{t("กรรมการทุกท่านต้องผูก LINE ก่อนเริ่มรอบตัดสิน","Every judge must link LINE before judging can start.","ဒိုင်အားလုံးသည် အကဲဖြတ်မှုမစမီ LINE ချိတ်ဆက်ရပါမည်။")}</p>}
+      </div>}
+      {voting && <div className="flex flex-wrap gap-2"><Button tone="primary" disabled={pending} onClick={()=>act({action:"phase",phase:"closed"})}>{t("ปิดโหวต","Close voting","မဲပိတ်ရန်")}</Button><Button tone="danger" disabled={pending || contestants.length===0 || criteria.length===0 || !judgesReady} onClick={skipPublic}>{t("ข้าม Public แล้วเข้ารอบกรรมการ","Skip public and start judging","အများပြည်သူမဲကိုကျော်ပြီး ဒိုင်အကဲဖြတ်မှုစရန်")}</Button>{!judgesReady&&judges.length>0&&<p className="basis-full text-sm text-haze">{t("กรรมการทุกท่านต้องผูก LINE ก่อนเริ่มรอบตัดสิน","Every judge must link LINE before judging can start.","ဒိုင်အားလုံးသည် အကဲဖြတ်မှုမစမီ LINE ချိတ်ဆက်ရပါမည်။")}</p>}</div>}
       {contest.phase === "closed" && <div className="space-y-3">
         <h3 className="font-semibold">{t("ยืนยันผู้เข้ารอบ Top 5","Confirm Top 5 finalists","Top 5 ဆန်ခါတင် အတည်ပြုရန်")}</h3>
         {needsDraw && <><p className="text-haze">{t("คะแนนเสมอที่เส้นตัด ให้บันทึกผลจับสลาก","There is a tie at the cutoff. Record the draw.","ဖြတ်မှတ်တွင် အမှတ်တူနေသည်။ မဲနှိုက်ရလဒ် မှတ်တမ်းတင်ပါ။")}</p>{tied.map(c=><label className="block" key={c.id}><input type="checkbox" checked={draw.includes(c.id)} onChange={event=>setDraw(event.target.checked?[...draw,c.id]:draw.filter(id=>id!==c.id))}/> {c.bib} · {c.nickname}</label>)}<Field label={t("ผลจับสลาก","Draw record","မဲနှိုက်မှတ်တမ်း")}><Input value={reason} onChange={event=>setReason(event.target.value)}/></Field></>}

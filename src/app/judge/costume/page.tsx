@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { Info } from "lucide-react";
 import { LineLoginNotice } from "@/components/line-login-notice";
 import { Button, Field, Input, Loading, Notice, Offline, Photo, Title } from "@/components/ui";
+import { ContestantProfileDialog, type ContestantProfile } from "@/components/contestant-profile-dialog";
 import { LineLoginRequired, lineFetch, postJson, readJson, useLive } from "@/lib/client";
 import { useLanguage } from "@/lib/language";
 
@@ -40,12 +42,7 @@ function ScoreSheet({ data, refresh }: { data: SheetData; refresh: () => Promise
   const [login, setLogin] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
-  const [profile, setProfile] = useState<SheetData["contestants"][number] | null>(null);
-  const profileDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (profile && !profileDialog.current?.open) profileDialog.current?.showModal();
-    else if (!profile && profileDialog.current?.open) profileDialog.current.close();
-  }, [profile]);
+  const [profile, setProfile] = useState<ContestantProfile | null>(null);
   const stored = Object.fromEntries(data.sheet.map(({contestant_id, criterion_id, value}) => [
     contestant_id + "/" + criterion_id, String(value),
   ]));
@@ -101,8 +98,8 @@ function ScoreSheet({ data, refresh }: { data: SheetData; refresh: () => Promise
           <p>{person.real_name}</p><p className="text-sm text-haze">{person.department}</p>
           {complete(person) && <p className="mt-1 text-sm text-mint">{t("ให้คะแนนครบแล้ว", "Scored", "အမှတ်ပေးပြီး")}</p>}
         </div>
-        <Button type="button" size="sm" onClick={() => setProfile(person)}>
-          {t("ดูโปรไฟล์", "View profile", "ကိုယ်ရေးအချက်အလက်ကြည့်ရန်")}
+        <Button type="button" size="md" className="size-11 shrink-0 p-0" aria-label={t(`ดูโปรไฟล์ ${person.nickname}`, `View ${person.nickname}'s profile`, `${person.nickname} ကိုယ်ရေးအချက်အလက်ကြည့်ရန်`)} title={t("ดูโปรไฟล์", "View profile", "ကိုယ်ရေးအချက်အလက်ကြည့်ရန်")} onClick={() => setProfile(person)}>
+          <Info className="size-5" aria-hidden="true" />
         </Button>
       </div>
       <fieldset className="space-y-3" disabled={locked || busy}>
@@ -124,30 +121,6 @@ function ScoreSheet({ data, refresh }: { data: SheetData; refresh: () => Promise
         {t("ส่งคะแนนรอบตัดสิน", "Submit final scores", "နောက်ဆုံးအမှတ်များ ပေးပို့ရန်")}
       </Button>}
   </form>
-  <dialog
-    ref={profileDialog}
-    aria-label={profile ? t("โปรไฟล์ผู้เข้าประกวด", "Contestant profile", "ပြိုင်ပွဲဝင် ကိုယ်ရေးအချက်အလက်") : undefined}
-    onClose={() => setProfile(null)}
-    onClick={event => { if (event.target === profileDialog.current) profileDialog.current?.close(); }}
-    className="m-auto max-h-[min(92dvh,54rem)] w-[min(92vw,42rem)] max-w-none overflow-y-auto rounded-[2rem] border border-white/15 bg-night p-0 text-cream shadow-[0_28px_90px_rgb(0_0_0/0.65)] backdrop:bg-black/75"
-  >
-    {profile && <div>
-      <div className="relative grid min-h-64 max-h-[68dvh] place-items-center overflow-hidden bg-night-2">
-        {profile.photo_url ? <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={profile.photo_url} alt={profile.real_name} className="max-h-[68dvh] w-full object-contain" />
-        </> : <Photo src={null} name={profile.real_name} size={144} />}
-        <Button type="button" size="sm" className="absolute right-3 top-3 bg-night/85 text-cream" onClick={() => profileDialog.current?.close()}>
-          {t("ปิด", "Close", "ပိတ်ရန်")}
-        </Button>
-      </div>
-      <div className="space-y-1 p-5 sm:p-6">
-        <p className="text-sm font-semibold text-amber">{t("หมายเลขผู้เข้าประกวด", "Contestant number", "ပြိုင်ပွဲဝင်နံပါတ်")} {profile.bib}</p>
-        <h2 className="text-xl font-semibold">{profile.nickname || profile.real_name}</h2>
-        <p className="text-haze">{profile.real_name}</p>
-        <p className="text-sm text-haze">{profile.department}</p>
-      </div>
-    </div>}
-  </dialog>
+  <ContestantProfileDialog person={profile} onClose={() => setProfile(null)} />
   </>;
 }
