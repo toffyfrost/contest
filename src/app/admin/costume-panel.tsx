@@ -10,7 +10,7 @@ type Contestant = {id: string; real_name: string; nickname: string; bib: number;
 type Criterion = {id?: string; name: string; sort: number; max_score: number};
 type Data = {
   mcUrl?: string;
-  contest: { phase: string; judge_ids?: string[]; current_finalist_id?: string | null; decision?: { winner_id?: string; reason?: string } };
+  contest: { phase: string; current_finalist_id?: string | null; decision?: { winner_id?: string; reason?: string } };
   contestants: Contestant[];
   criteria: Criterion[];
   judges: { id: string; name: string; selected?: boolean; bound?: boolean }[];
@@ -21,7 +21,7 @@ type Data = {
 type Act = (body: Record<string, unknown>) => Promise<boolean>;
 const blank = { id: "", real_name: "", nickname: "", bib: 1, department: "", photo_url: null };
 
-export type CostumeTab = "costume-stage" | "costume-contestants" | "costume-judges" | "costume-criteria";
+export type CostumeTab = "costume-stage" | "costume-contestants" | "costume-criteria";
 
 export function CostumeAdminPanel({tab}:{tab:CostumeTab}) {
   const {t} = useLanguage();
@@ -87,14 +87,14 @@ function Management({data,act,pending,tab}:{data:Data;act:Act;pending:boolean;ta
       {data.mcUrl && <Link href={data.mcUrl} className="costume-glass inline-flex min-h-11 items-center px-4 text-amber">{t("เปิดหน้าพิธีกร","Open MC screen","အစီအစဉ်တင်ဆက်သူ စာမျက်နှာဖွင့်ရန်")}</Link>}
     </section>
     <section className="costume-glass space-y-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">{t("ภาพรวมการแข่งขัน","Competition overview","ပြိုင်ပွဲအခြေအနေ")}</h2><p className="text-sm text-haze">{contestants.length} {t("ผู้ประกวด","contestants","ပြိုင်ပွဲဝင်များ")} · {criteria.length} {t("เกณฑ์","criteria","စံနှုန်း")} · {judges.filter(j=>j.selected).length} {t("กรรมการ","judges","ဒိုင်များ")}</p></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-semibold">{t("ภาพรวมการแข่งขัน","Competition overview","ပြိုင်ပွဲအခြေအနေ")}</h2><p className="text-sm text-haze">{contestants.length} {t("ผู้ประกวด","contestants","ပြိုင်ပွဲဝင်များ")} · {criteria.length} {t("เกณฑ์","criteria","စံနှုန်း")} · {judges.length} {t("กรรมการ","judges","ဒိုင်များ")}</p></div>
       {voting && <Notice>{t("กำลังเปิดรับโหวตจากผู้ร่วมงาน","Public voting is open","အများပြည်သူ မဲပေးနေပါသည်")}</Notice>}
-      {setup && <div className="grid gap-2 text-sm sm:grid-cols-3"><Readiness ok={contestants.length>0} label={t("ผู้ประกวด","Contestants","ပြိုင်ပွဲဝင်များ")} detail={String(contestants.length)}/><Readiness ok={criteria.length>0} label={t("เกณฑ์คะแนน","Criteria","စံနှုန်းများ")} detail={String(criteria.length)}/><Readiness ok={judges.some(j=>j.selected)} label={t("กรรมการที่ผูก LINE","LINE-linked judges","LINE ချိတ်ထားသော ဒိုင်များ")} detail={String(judges.filter(j=>j.selected).length)}/></div>}
+      {setup && <><div className="grid gap-2 text-sm sm:grid-cols-3"><Readiness ok={contestants.length>0} label={t("ผู้ประกวด","Contestants","ပြိုင်ပွဲဝင်များ")} detail={String(contestants.length)}/><Readiness ok={criteria.length>0} label={t("เกณฑ์คะแนน","Criteria","စံနှုန်းများ")} detail={String(criteria.length)}/><Readiness ok={judges.length>0} label={t("กรรมการชุดเดียวกับชิงช้าสวรรค์","Same judges as Ferris Wheel","ချားရဟတ်နှင့် တူညီသော ဒိုင်များ")} detail={`${judges.filter(j=>j.bound).length}/${judges.length} ${t("ผูก LINE","LINE linked","LINE ချိတ်ထား")}`}/></div><p className="text-sm text-haze">{t("จัดการรายชื่อกรรมการที่แท็บ “กรรมการ” รายชื่อเดียวกันใช้กับทุกกิจกรรม และกรรมการทุกท่านต้องผูก LINE ก่อนเข้ารอบตัดสิน","Manage the panel in the shared Judges tab. The same roster applies to every activity, and every judge must link LINE before final judging.","ဒိုင်စာရင်းကို မျှဝေထားသော ဒိုင် tab တွင် စီမံပါ။ လှုပ်ရှားမှုအားလုံးတွင် စာရင်းတူညီပြီး နောက်ဆုံးအဆင့်မတိုင်မီ ဒိုင်အားလုံး LINE ချိတ်ထားရပါမည်။")}</p></>}
       {contest.phase === "closed" && <Notice>{t("ปิดโหวตแล้ว ตรวจสอบ Top 5 และยืนยันผู้เข้ารอบ","Voting is closed. Review the Top 5 and confirm finalists.","မဲပိတ်ပြီးပါပြီ။ Top 5 ကို စစ်ဆေးပြီး အတည်ပြုပါ။")}</Notice>}
       {final && <Notice>{t("รอบตัดสินกำลังดำเนินการ","Final judging is in progress","နောက်ဆုံးဒိုင်အကဲဖြတ်မှု လုပ်ဆောင်နေပါသည်")}</Notice>}
       {contest.phase === "finalized" && <Notice tone="ok">{t("รับรองผลแล้ว","Results certified","ရလဒ် အတည်ပြုပြီးပါပြီ")}</Notice>}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{sorted.slice(0,5).map((c,i)=><div className="flex items-center gap-3 rounded-2xl bg-night-2 p-3" key={c.id}><Photo src={c.photo_url} name={c.nickname} size={48}/><div className="min-w-0 flex-1"><strong className="block truncate">{c.bib} · {c.nickname}</strong><span className="text-sm text-haze">{total(c.id)} {t("โหวต","votes","မဲ")}</span></div>{i===0&&<span className="text-sm text-amber">Top</span>}</div>)}</div>
-      {setup && <Button tone="primary" disabled={pending || contestants.length===0 || criteria.length===0 || judges.filter(j=>j.selected).length===0} onClick={()=>act({action:"phase",phase:"voting"})}>{t("เปิดโหวต","Open voting","မဲဖွင့်ရန်")}</Button>}
+      {setup && <Button tone="primary" disabled={pending || contestants.length===0 || criteria.length===0 || judges.length===0} onClick={()=>act({action:"phase",phase:"voting"})}>{t("เปิดโหวต","Open voting","မဲဖွင့်ရန်")}</Button>}
       {voting && <Button tone="primary" disabled={pending} onClick={()=>act({action:"phase",phase:"closed"})}>{t("ปิดโหวต","Close voting","မဲပိတ်ရန်")}</Button>}
       {contest.phase === "closed" && <div className="space-y-3">
         <h3 className="font-semibold">{t("ยืนยันผู้เข้ารอบ Top 5","Confirm Top 5 finalists","Top 5 ဆန်ခါတင် အတည်ပြုရန်")}</h3>
@@ -123,8 +123,7 @@ function Management({data,act,pending,tab}:{data:Data;act:Act;pending:boolean;ta
         </>}
       </li>)}</ul>
     </section>}
-    {tab === "costume-criteria" && <Setup key={JSON.stringify([criteria,judges,contest.judge_ids])} data={data} act={act} pending={pending} mode="criteria" />}
-    {tab === "costume-judges" && <Setup key={JSON.stringify([criteria,judges,contest.judge_ids])} data={data} act={act} pending={pending} mode="judges" />}
+    {tab === "costume-criteria" && <Setup key={JSON.stringify(criteria)} data={data} act={act} pending={pending} />}
     <dialog
       ref={profileDialog}
       aria-label={profile ? t("โปรไฟล์ผู้เข้าประกวด","Contestant profile","ပြိုင်ပွဲဝင် ကိုယ်ရေးအချက်အလက်") : undefined}
@@ -175,10 +174,9 @@ function ContestantForm({draft,act,pending,onClose}:{draft:Contestant;act:Act;pe
   </form>;
 }
 
-function Setup({data,act,pending,mode}:{data:Data;act:Act;pending:boolean;mode:"criteria"|"judges"}) {
+function Setup({data,act,pending}:{data:Data;act:Act;pending:boolean}) {
   const {t} = useLanguage();
   const [criteria,setCriteria] = useState(data.criteria);
-  const [judges,setJudges] = useState(data.contest.judge_ids ?? data.judges.filter(j=>j.selected).map(j=>j.id));
   const sample = [
     {id:data.criteria[0]?.id,name:t("ความสอดคล้องกับธีม","Theme fit","အပြင်အဆင်နှင့် ကိုက်ညီမှု"),max_score:35,sort:1},
     {id:data.criteria[1]?.id,name:t("ความคิดสร้างสรรค์","Creativity","တီထွင်ဖန်တီးမှု"),max_score:25,sort:2},
@@ -186,7 +184,6 @@ function Setup({data,act,pending,mode}:{data:Data;act:Act;pending:boolean;mode:"
     {id:data.criteria[3]?.id,name:t("การนำเสนอบนเวที","Stage presentation","စင်မြင့်တင်ဆက်မှု"),max_score:15,sort:4},
   ];
   return <section className="grid gap-4 sm:grid-cols-2">
-    {mode === "criteria" && <>
     <form className="costume-glass p-4 space-y-3" onSubmit={e=>{e.preventDefault();void act({action:"criteria",criteria:criteria.map((c,i)=>({...c,sort:i+1}))});}}>
       <h2 className="font-semibold">{t("เกณฑ์ตัดสิน","Judging criteria","အကဲဖြတ်စံနှုန်းများ")}</h2>
       <Button type="button" onClick={()=>setCriteria(sample)}>{t("ใช้เกณฑ์ตัวอย่าง 100 คะแนน","Use sample criteria (100 points)","နမူနာစံနှုန်း (၁၀၀ မှတ်) အသုံးပြုရန်")}</Button>
@@ -198,15 +195,5 @@ function Setup({data,act,pending,mode}:{data:Data;act:Act;pending:boolean;mode:"
       <Button type="button" onClick={()=>setCriteria([...criteria,{name:"",max_score:10,sort:criteria.length+1}])}>{t("เพิ่มเกณฑ์","Add criterion","စံနှုန်း ထည့်ရန်")}</Button>
       <Button type="submit" disabled={pending || !criteria.length}>{t("บันทึกเกณฑ์","Save criteria","စံနှုန်းများ သိမ်းရန်")}</Button>
     </form>
-    </>}
-    {mode === "judges" && <>
-    <form className="costume-glass p-4 space-y-3" onSubmit={e=>{e.preventDefault();void act({action:"judges",judge_ids:judges});}}>
-      <h2 className="font-semibold">{t("เลือกกรรมการ","Select judges","ဒိုင် ရွေးရန်")}</h2>
-      {data.judges.map(j=><label className="flex min-h-11 items-center gap-2" key={j.id}>
-        <input type="checkbox" disabled={j.bound===false} checked={judges.includes(j.id)} onChange={e=>setJudges(e.target.checked?[...judges,j.id]:judges.filter(id=>id!==j.id))}/> {j.name}{j.bound===false && <span className="text-sm text-haze">{t("ยังไม่ผูก LINE","LINE not linked","LINE မချိတ်ရသေးပါ")}</span>}
-      </label>)}
-      <Button type="submit" disabled={pending || !judges.length}>{t("บันทึกกรรมการ","Save judges","ဒိုင်စာရင်း သိမ်းရန်")}</Button>
-    </form>
-    </>}
   </section>;
 }

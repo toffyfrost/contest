@@ -64,7 +64,7 @@ export default function AdminPage() {
   const FAIR_TABS = [
     ["costume-stage", tr("ควบคุมเวที", "Stage control", "စင်မြင့်ထိန်းချုပ်ရန်")],
     ["costume-contestants", tr("ผู้ประกวด", "Contestants", "ပြိုင်ပွဲဝင်များ")],
-    ["costume-judges", tr("กรรมการ", "Judges", "ဒိုင်များ")],
+    ["judges", tr("กรรมการ", "Judges", "ဒိုင်များ")],
     ["costume-criteria", tr("เกณฑ์คะแนน", "Criteria", "အမှတ်ပေးစံနှုန်း")],
   ] as const;
   type TabId = (typeof TABS)[number][0] | (typeof FAIR_TABS)[number][0];
@@ -200,7 +200,7 @@ export default function AdminPage() {
           {tab === "judges" && <JudgesTab d={data} act={act} flash={flash} />}
           {tab === "criteria" && <CriteriaTab d={data} act={act} flash={flash} />}
           {tab === "event" && <EventTab d={data} act={act} flash={flash} />}
-        </> : <CostumeAdminPanel tab={tab as CostumeTab} />}
+        </> : tab === "judges" ? <JudgesTab d={data} act={act} flash={flash} /> : <CostumeAdminPanel tab={tab as CostumeTab} />}
       </main>
 
       {toast && (
