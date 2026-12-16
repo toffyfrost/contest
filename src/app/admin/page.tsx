@@ -52,7 +52,7 @@ function subscribeToActivity(onChange: () => void) {
 
 export default function AdminPage() {
   const { t: tr, content } = useLanguage();
-  const activity = useSyncExternalStore(subscribeToActivity, getActivitySnapshot, () => "wheel");
+  const activity = useSyncExternalStore<Activity>(subscribeToActivity, getActivitySnapshot, () => "wheel");
   const TABS = [
     ["stage", tr("ควบคุมเวที", "Stage control", "စင်မြင့်ထိန်းချုပ်ရန်")],
     ["teams", tr("ทีม", "Teams", "အသင်းများ")],
@@ -68,7 +68,8 @@ export default function AdminPage() {
     ["costume-criteria", tr("เกณฑ์คะแนน", "Criteria", "အမှတ်ပေးစံနှုန်း")],
   ] as const;
   type TabId = (typeof TABS)[number][0] | (typeof FAIR_TABS)[number][0];
-  const [tab, setTab] = useState<TabId>("stage");
+  const [tabSelection, setTabSelection] = useState<{ activity: Activity; tab: TabId }>({ activity: "wheel", tab: "stage" });
+  const tab = tabSelection.activity === activity ? tabSelection.tab : activity === "wheel" ? "stage" : "costume-stage";
   const [toast, setToast] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
   const { data, error, online, refresh, setData } = useLive<AdminData | "login">(async () => {
     let res = await fetch("/api/admin", { cache: "no-store" });
@@ -89,9 +90,9 @@ export default function AdminPage() {
     }
   }, []);
 
-  useEffect(() => {
-    setTab(activity === "wheel" ? "stage" : "costume-stage");
-  }, [activity]);
+  function setTab(next: TabId) {
+    setTabSelection({ activity, tab: next });
+  }
 
   function selectActivity(next: Activity) {
     window.localStorage.setItem(activityStorageKey, next);

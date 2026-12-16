@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Field, Input, Loading, Notice, Photo, PhotoPicker, Title } from "@/components/ui";
 import { postJson, readJson, uploadPhoto, useLive } from "@/lib/client";
 import { useLanguage } from "@/lib/language";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { FerrisWheel, type WheelSeat } from "@/components/wheel";
 
 type Contestant = {id: string; real_name: string; nickname: string; bib: number; department: string; photo_url: string | null};
 type Criterion = {id?: string; name: string; sort: number; max_score: number};
@@ -177,23 +179,69 @@ function ContestantForm({draft,act,pending,onClose}:{draft:Contestant;act:Act;pe
 function Setup({data,act,pending}:{data:Data;act:Act;pending:boolean}) {
   const {t} = useLanguage();
   const [criteria,setCriteria] = useState(data.criteria);
+  const [saving,setSaving] = useState(false);
+  const total = criteria.reduce((sum,criterion)=>sum+(Number(criterion.max_score)||0),0);
+  const dirty = JSON.stringify(criteria) !== JSON.stringify(data.criteria);
   const sample = [
     {id:data.criteria[0]?.id,name:t("ความสอดคล้องกับธีม","Theme fit","အပြင်အဆင်နှင့် ကိုက်ညီမှု"),max_score:35,sort:1},
     {id:data.criteria[1]?.id,name:t("ความคิดสร้างสรรค์","Creativity","တီထွင်ဖန်တီးမှု"),max_score:25,sort:2},
     {id:data.criteria[2]?.id,name:t("การแต่งกายและรายละเอียด","Styling and detail","ဝတ်စားဆင်ယင်မှုနှင့် အသေးစိတ်"),max_score:25,sort:3},
     {id:data.criteria[3]?.id,name:t("การนำเสนอบนเวที","Stage presentation","စင်မြင့်တင်ဆက်မှု"),max_score:15,sort:4},
   ];
-  return <section className="grid gap-4 sm:grid-cols-2">
-    <form className="costume-glass p-4 space-y-3" onSubmit={e=>{e.preventDefault();void act({action:"criteria",criteria:criteria.map((c,i)=>({...c,sort:i+1}))});}}>
-      <h2 className="font-semibold">{t("เกณฑ์ตัดสิน","Judging criteria","အကဲဖြတ်စံနှုန်းများ")}</h2>
-      <Button type="button" onClick={()=>setCriteria(sample)}>{t("ใช้เกณฑ์ตัวอย่าง 100 คะแนน","Use sample criteria (100 points)","နမူနာစံနှုန်း (၁၀၀ မှတ်) အသုံးပြုရန်")}</Button>
-      {criteria.map((criterion,index)=><div key={index} className="grid gap-2">
-        <Field label={t(index===0?"เกณฑ์แรกสำหรับตัดสินคะแนนเสมอ":"เกณฑ์","Criterion "+(index+1),"စံနှုန်း "+(index+1))}><Input required value={criterion.name} onChange={e=>setCriteria(criteria.map((c,i)=>i===index?{...c,name:e.target.value}:c))}/></Field>
-        <Field label={t("คะแนนเต็ม","Max score","အများဆုံးအမှတ်")}><Input required min={1} type="number" value={criterion.max_score} onChange={e=>setCriteria(criteria.map((c,i)=>i===index?{...c,max_score:Number(e.target.value)}:c))}/></Field>
-        <Button type="button" onClick={()=>setCriteria(criteria.filter((_,i)=>i!==index))}>{t("เอาเกณฑ์ออก","Remove criterion","စံနှုန်း ဖယ်ရန်")}</Button>
-      </div>)}
-      <Button type="button" onClick={()=>setCriteria([...criteria,{name:"",max_score:10,sort:criteria.length+1}])}>{t("เพิ่มเกณฑ์","Add criterion","စံနှုန်း ထည့်ရန်")}</Button>
-      <Button type="submit" disabled={pending || !criteria.length}>{t("บันทึกเกณฑ์","Save criteria","စံနှုန်းများ သိမ်းရန်")}</Button>
+  const wheelSeats: WheelSeat[] = criteria.slice(0,8).map((criterion,index)=>({
+    id:criterion.id??`criterion-${index}`,
+    label:String(Number(criterion.max_score)||0),
+    state:index===0?"live":"waiting",
+  }));
+  return <div className="mx-auto max-w-3xl">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="font-display text-2xl text-amber">{t("หัวข้อการให้คะแนน","Scoring criteria","အမှတ်ပေးစံနှုန်းများ")}</h2>
+        <p className={total===100?"text-mint":"text-amber"}>{t("คะแนนเต็มรวม","Total possible points","စုစုပေါင်း အမှတ်ပြည့်")} {total}{total!==100&&` ${t("(ปกติ 100)","(usually 100)","(ပုံမှန် 100)")}`}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={()=>setCriteria(sample)} disabled={pending||saving}><span>{t("ใช้เกณฑ์ตัวอย่าง 100 คะแนน","Use 100-point sample","နမူနာ ၁၀၀ မှတ်စံနှုန်း")}</span></Button>
+        <Button onClick={()=>setCriteria(items=>[...items,{name:"",max_score:10,sort:items.length+1}])} disabled={pending||saving||criteria.length>=20}>
+          <Plus className="size-4"/> {t("เพิ่มหัวข้อ","Add criterion","စံနှုန်းထည့်ရန်")}
+        </Button>
+      </div>
+    </div>
+
+    <section className="costume-glass mt-5 flex flex-col items-center gap-3 p-4 text-center sm:flex-row sm:text-left">
+      <FerrisWheel seats={wheelSeats} size={176} ariaLabel={t("วงล้อคะแนนเต็มของแต่ละหัวข้อ","Maximum points for each criterion","စံနှုန်းတစ်ခုစီ၏ အမှတ်ပြည့်များ")}/>
+      <div className="space-y-1">
+        <h3 className="font-semibold text-cream">{t("ทุกหัวข้อร่วมกันเป็นคะแนนตัดสิน","Every criterion contributes to the final score","စံနှုန်းအားလုံးသည် နောက်ဆုံးအမှတ်တွင် ပါဝင်သည်")}</h3>
+        <p className="text-sm text-haze">{t("ลำดับหัวข้อใช้เป็นเกณฑ์ตัดสินเมื่อคะแนนรวมเสมอกัน · วงล้อแสดงคะแนนเต็มของ 8 หัวข้อแรก","Criterion order breaks ties. The wheel shows maximum points for the first 8 criteria.","စုစုပေါင်းအမှတ်တူပါက စံနှုန်းအစဉ်လိုက်ဖြင့် ဆုံးဖြတ်သည်။ ဘီးတွင် ပထမ ၈ ခု၏ အမှတ်ပြည့်ကို ပြထားသည်။")}</p>
+      </div>
+    </section>
+
+    <form className="mt-4" onSubmit={async e=>{
+      e.preventDefault();setSaving(true);
+      try {await act({action:"criteria",criteria:criteria.map((c,i)=>({...c,sort:i+1}))});}
+      finally {setSaving(false);}
+    }}>
+      <ol className="space-y-3">
+        {criteria.map((criterion,index)=><li key={criterion.id??`new-${index}`} className="rounded-2xl bg-night-2 p-4 ring-1 ring-line/80">
+          <div className="flex gap-3">
+            <div className="flex flex-col items-center gap-1">
+              <span className="font-display text-xl text-amber tabular-nums">{index+1}</span>
+              <button type="button" className="grid size-8 place-items-center rounded-lg text-haze hover:bg-night-3 focus-visible:outline-2 focus-visible:outline-amber disabled:opacity-25" disabled={pending||saving||index===0} onClick={()=>setCriteria(items=>{const next=[...items];[next[index-1],next[index]]=[next[index],next[index-1]];return next;})} aria-label={t("เลื่อนขึ้น","Move up","အပေါ်ရွှေ့ရန်")}><ArrowUp className="size-4"/></button>
+              <button type="button" className="grid size-8 place-items-center rounded-lg text-haze hover:bg-night-3 focus-visible:outline-2 focus-visible:outline-amber disabled:opacity-25" disabled={pending||saving||index===criteria.length-1} onClick={()=>setCriteria(items=>{const next=[...items];[next[index+1],next[index]]=[next[index],next[index+1]];return next;})} aria-label={t("เลื่อนลง","Move down","အောက်ရွှေ့ရန်")}><ArrowDown className="size-4"/></button>
+            </div>
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+                <Field label={t(index===0?"เกณฑ์แรกสำหรับตัดสินคะแนนเสมอ":"ชื่อหัวข้อ","Criterion name","စံနှုန်းအမည်")}><Input required disabled={pending||saving} maxLength={120} value={criterion.name} onChange={e=>setCriteria(items=>items.map((item,i)=>i===index?{...item,name:e.target.value}:item))}/></Field>
+                <Field label={t("คะแนนเต็ม","Maximum points","အမှတ်ပြည့်")}><Input required disabled={pending||saving} min={1} max={1000} type="number" inputMode="numeric" value={criterion.max_score} className="tabular-nums" onChange={e=>setCriteria(items=>items.map((item,i)=>i===index?{...item,max_score:Number(e.target.value)}:item))}/></Field>
+              </div>
+              <Button type="button" size="sm" tone="danger" disabled={pending||saving||criteria.length<=1} onClick={()=>setCriteria(items=>items.filter((_,i)=>i!==index))}><Trash2 className="size-4"/> {t("ลบหัวข้อ","Delete criterion","စံနှုန်းဖျက်ရန်")}</Button>
+            </div>
+          </div>
+        </li>)}
+      </ol>
+      {dirty&&<div className="sticky bottom-3 z-10 mt-5 flex justify-end gap-2 rounded-2xl border border-white/10 bg-night/95 p-3 shadow-[0_8px_24px_rgb(0_0_0/0.32)] backdrop-blur-md">
+        <Button type="button" disabled={pending||saving} onClick={()=>setCriteria(data.criteria)}>{t("ยกเลิก","Cancel","မလုပ်တော့ပါ")}</Button>
+        <Button type="submit" tone="primary" busy={saving} disabled={pending||!criteria.length||criteria.length>20||criteria.some(c=>!c.name.trim()||Number(c.max_score)<1)}>{t("บันทึกเกณฑ์","Save criteria","စံနှုန်းများ သိမ်းရန်")}</Button>
+      </div>}
     </form>
-  </section>;
+  </div>;
 }
